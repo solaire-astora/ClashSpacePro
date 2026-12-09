@@ -14,9 +14,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.github.kr328.clash.R
+import com.github.kr328.clash.spatial.ui.Semantic
+import com.github.kr328.clash.spatial.ui.Tones
 import com.github.kr328.clash.core.util.trafficTotal
 import com.github.kr328.clash.remote.Broadcasts
 import com.github.kr328.clash.remote.Remote
@@ -63,6 +66,19 @@ fun ClashStatus.statusText(): String {
         reason != null -> stringResource(R.string.status_stopped_with_reason, reason)
         else -> stringResource(R.string.status_stopped)
     }
+}
+
+/** Running or stopped, without the reason: for headings next to a [stateColor] dot. */
+@Composable
+fun ClashStatus.stateText(): String =
+    stringResource(if (running) R.string.status_running else R.string.status_stopped)
+
+/** Green while running, red when stopped by an error, grey otherwise. */
+@Composable
+fun ClashStatus.stateColor(): Color = when {
+    running -> Semantic.positive
+    stopReason != null -> Semantic.negative
+    else -> Tones.Tertiary
 }
 
 @Composable

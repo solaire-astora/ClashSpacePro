@@ -7,17 +7,17 @@ import android.content.pm.PackageManager
 import android.os.Process
 import android.util.LruCache
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -32,21 +32,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.github.kr328.clash.R
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.service.model.AccessControlMode
 import com.github.kr328.clash.spatial.ClashStatus
+import com.github.kr328.clash.spatial.ui.EmptyState
+import com.github.kr328.clash.spatial.ui.GroupRow
+import com.github.kr328.clash.spatial.ui.Pill
+import com.github.kr328.clash.spatial.ui.Semantic
+import com.github.kr328.clash.spatial.ui.Tones
+import com.github.kr328.clash.spatial.ui.groupRowShape
 import com.pico.spatial.ui.design.Checkbox
 import com.pico.spatial.ui.design.CircularProgressIndicator
-import com.pico.spatial.ui.design.ListItem
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.ScrollIndicator
 import com.pico.spatial.ui.design.SearchField
@@ -54,6 +59,8 @@ import com.pico.spatial.ui.design.SegmentControl
 import com.pico.spatial.ui.design.SegmentItem
 import com.pico.spatial.ui.design.Switch
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.icons.PicoIcons
+import com.pico.spatial.ui.design.icons.outlined.Search
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -177,13 +184,13 @@ internal fun AccessControlSettings(
         )
     }
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
         SectionHeader(R.string.settings_access_control, settings, status)
 
         if (!settings.loaded) return@Column
 
         val mode = settings.accessControlMode.value
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Locked(locked = !editable) {
                 SegmentControl(modifier = Modifier.fillMaxWidth()) {
                     MODES.forEach { (value, label) ->
@@ -204,6 +211,8 @@ internal fun AccessControlSettings(
                     }
                 ),
                 style = PicoTheme.typography.bodySmall,
+                color = Tones.Secondary,
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
 
@@ -221,15 +230,15 @@ internal fun AccessControlSettings(
                 placeholder = { Text(text = stringResource(R.string.access_control_search)) },
             )
             selectedCount?.let {
-                Text(
+                Pill(
                     text = stringResource(R.string.access_control_selected_count, it),
-                    style = PicoTheme.typography.bodyMedium,
-                    maxLines = 1,
+                    color = if (it > 0) Semantic.accent else Tones.Secondary,
                 )
             }
             Text(
                 text = stringResource(R.string.access_control_show_system),
                 style = PicoTheme.typography.bodyMedium,
+                color = Tones.Secondary,
                 maxLines = 1,
             )
             Switch(checked = showSystem, onCheckedChange = { showSystem = it })
@@ -248,27 +257,32 @@ internal fun AccessControlSettings(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(40.dp))
-                    Text(text = stringResource(R.string.access_control_loading), style = PicoTheme.typography.bodyMedium)
+                    Text(
+                        text = stringResource(R.string.access_control_loading),
+                        style = PicoTheme.typography.bodyMedium,
+                        color = Tones.Secondary,
+                    )
                 }
 
-                visible.isEmpty() -> Text(
-                    text = stringResource(R.string.access_control_no_match),
-                    style = PicoTheme.typography.bodyMedium,
-                    modifier = Modifier.align(Alignment.Center),
+                visible.isEmpty() -> EmptyState(
+                    icon = PicoIcons.Outlined.Search,
+                    title = stringResource(R.string.access_control_no_match),
                 )
 
                 else -> {
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxWidth().padding(end = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(end = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(1.dp),
                     ) {
-                        items(visible, key = { it.packageName }) { app ->
+                        itemsIndexed(visible, key = { _, app -> app.packageName }) { index, app ->
                             AppRow(
                                 app = app,
                                 installed = installed,
                                 checked = app.packageName in selected,
                                 enabled = editable,
+                                shape = groupRowShape(index, visible.size),
                                 onToggle = { toggle(app.packageName) },
                             )
                         }
@@ -286,18 +300,18 @@ private fun AppRow(
     installed: InstalledApps,
     checked: Boolean,
     enabled: Boolean,
+    shape: Shape,
     onToggle: () -> Unit,
 ) {
-    ListItem(
-        headlineContent = { Text(text = app.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onToggle),
-        supportingContent = {
-            Text(text = app.packageName, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        },
-        leadingContent = { AppIcon(app.packageName, installed) },
-        trailingContent = {
+    GroupRow(
+        title = app.label,
+        summary = app.packageName,
+        summaryMaxLines = 1,
+        onClick = onToggle,
+        enabled = enabled,
+        shape = shape,
+        leading = { AppIcon(app.packageName, installed) },
+        trailing = {
             Locked(locked = !enabled) {
                 Checkbox(checked = checked, onCheckedChange = { if (enabled) onToggle() })
             }

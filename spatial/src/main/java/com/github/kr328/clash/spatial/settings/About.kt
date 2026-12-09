@@ -1,26 +1,46 @@
 package com.github.kr328.clash.spatial.settings
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
 import com.github.kr328.clash.R
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.core.bridge.Bridge
-import com.pico.spatial.ui.design.ListItem
+import com.github.kr328.clash.spatial.ui.Card
+import com.github.kr328.clash.spatial.ui.Dimens
+import com.github.kr328.clash.spatial.ui.GroupRow
+import com.github.kr328.clash.spatial.ui.RowGroup
+import com.github.kr328.clash.spatial.ui.SectionLabel
+import com.github.kr328.clash.spatial.ui.Tones
 import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.design.ScrollIndicator
 import com.pico.spatial.ui.design.Text
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+private val APP_ICON_SIZE = 72.dp
 
 /** App and core versions, license and credits. There is no public source repository to link yet. */
 @Composable
@@ -28,6 +48,11 @@ internal fun AboutSection(modifier: Modifier) {
     val context = LocalContext.current
     val appVersion = remember(context) {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+    }
+    // The launcher icon is an adaptive icon, which painterResource cannot draw.
+    val iconPx = with(LocalDensity.current) { APP_ICON_SIZE.roundToPx() }
+    val appIcon = remember(context, iconPx) {
+        context.packageManager.getApplicationIcon(context.packageName).toBitmap(iconPx, iconPx).asImageBitmap()
     }
 
     // Same source as the phone app's about dialog. It loads the core library into this
@@ -43,40 +68,102 @@ internal fun AboutSection(modifier: Modifier) {
         }
     }
 
-    Column(
-        modifier = modifier.verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(text = stringResource(R.string.launch_name), style = PicoTheme.typography.titleLarge, maxLines = 1)
+    Box(modifier = modifier) {
+        val listState = rememberLazyListState()
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(end = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap),
+        ) {
+            item { AppHeader(appIcon) }
 
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            InfoRow(stringResource(R.string.about_version), appVersion)
-            InfoRow(
-                stringResource(R.string.about_core_version),
-                when (val version = coreVersion) {
-                    null -> stringResource(R.string.about_reading)
-                    "" -> stringResource(R.string.about_unavailable)
-                    else -> version
-                },
-            )
+            item {
+                RowGroup {
+                    ValueRow(stringResource(R.string.about_version), appVersion)
+                    ValueRow(
+                        stringResource(R.string.about_core_version),
+                        when (val version = coreVersion) {
+                            null -> stringResource(R.string.about_reading)
+                            "" -> stringResource(R.string.about_unavailable)
+                            else -> version
+                        },
+                    )
+                }
+            }
+
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionLabel(stringResource(R.string.about_license_title))
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = stringResource(R.string.about_license),
+                            style = PicoTheme.typography.bodyMediumMultiline,
+                            color = Tones.Secondary,
+                        )
+                    }
+                }
+            }
+
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionLabel(stringResource(R.string.about_credits))
+                    RowGroup {
+                        GroupRow(
+                            title = stringResource(R.string.credit_cmfa),
+                            summary = stringResource(R.string.credit_cmfa_summary),
+                        )
+                        GroupRow(
+                            title = stringResource(R.string.credit_mihomo),
+                            summary = stringResource(R.string.credit_mihomo_summary),
+                        )
+                    }
+                }
+            }
         }
+        ScrollIndicator(listState, modifier = Modifier.align(Alignment.CenterEnd))
+    }
+}
 
-        Text(text = stringResource(R.string.about_license_title), style = PicoTheme.typography.titleMedium)
-        Text(text = stringResource(R.string.about_license), style = PicoTheme.typography.bodyMediumMultiline)
-
-        Text(text = stringResource(R.string.about_credits), style = PicoTheme.typography.titleMedium)
+/** Launcher icon, short name and full name. */
+@Composable
+private fun AppHeader(icon: ImageBitmap) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(APP_ICON_SIZE))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            InfoRow(stringResource(R.string.credit_cmfa), stringResource(R.string.credit_cmfa_summary))
-            InfoRow(stringResource(R.string.credit_mihomo), stringResource(R.string.credit_mihomo_summary))
+            Text(
+                text = stringResource(R.string.launch_name),
+                style = PicoTheme.typography.headlineLarge,
+                color = Tones.Primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(R.string.application_name),
+                style = PicoTheme.typography.bodyMedium,
+                color = Tones.Secondary,
+                maxLines = 1,
+            )
         }
     }
 }
 
+/** A row with a label on the left and its value on the right. */
 @Composable
-private fun InfoRow(title: String, detail: String) {
-    ListItem(
-        headlineContent = { Text(text = title, maxLines = 1) },
-        modifier = Modifier.fillMaxWidth(),
-        supportingContent = { Text(text = detail) },
+private fun ValueRow(title: String, value: String) {
+    GroupRow(
+        title = title,
+        trailing = {
+            Text(
+                text = value,
+                style = PicoTheme.typography.bodyMedium,
+                color = Tones.Secondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
     )
 }

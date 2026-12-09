@@ -26,8 +26,12 @@ import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.R
 import com.github.kr328.clash.spatial.ClashStatus
 import com.github.kr328.clash.spatial.rememberClashControl
+import com.github.kr328.clash.spatial.ui.Dimens
+import com.github.kr328.clash.spatial.ui.NavHeader
+import com.github.kr328.clash.spatial.ui.Notice
+import com.github.kr328.clash.spatial.ui.NoticeKind
+import com.github.kr328.clash.spatial.ui.PageHeader
 import com.pico.spatial.ui.design.Icon
-import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.SideNavigation
 import com.pico.spatial.ui.design.SideNavigationItem
 import com.pico.spatial.ui.design.Text
@@ -35,6 +39,7 @@ import com.pico.spatial.ui.design.icons.PicoIcons
 import com.pico.spatial.ui.design.icons.outlined.Grid
 import com.pico.spatial.ui.design.icons.outlined.Info
 import com.pico.spatial.ui.design.icons.outlined.Wifi
+import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 
 /** Window id of the settings window; also its tag, so at most one is open. */
 const val SETTINGS_ID = "Settings"
@@ -58,21 +63,13 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
 
     Row(modifier = modifier.fillMaxSize()) {
         SideNavigation(
-            modifier = Modifier.fillMaxHeight().width(280.dp),
-            header = {
-                Box(modifier = Modifier.padding(start = 8.dp, top = 26.dp, bottom = 26.dp)) {
-                    Text(
-                        text = stringResource(R.string.settings_title),
-                        style = PicoTheme.typography.titleLarge,
-                        maxLines = 1,
-                    )
-                }
-            },
+            modifier = Modifier.fillMaxHeight().width(Dimens.NavWidth),
+            header = { NavHeader(title = stringResource(R.string.settings_title)) },
         ) {
             Section.entries.forEach { item ->
                 SideNavigationItem(
                     selected = item == section,
-                    modifier = Modifier.clickable { section = item },
+                    modifier = Modifier.spatialHoverEffect().clickable { section = item },
                     leading = { Icon(imageVector = item.icon, contentDescription = null) },
                 ) {
                     Text(text = stringResource(item.title), maxLines = 1)
@@ -83,7 +80,7 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
         val content = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .padding(horizontal = 32.dp, vertical = 24.dp)
+            .padding(horizontal = Dimens.PagePaddingH, vertical = Dimens.PagePaddingV)
         when (section) {
             Section.Network -> NetworkSettings(settings, status, editable, content)
             Section.AccessControl -> AccessControlSettings(settings, status, editable, content)
@@ -92,23 +89,31 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
     }
 }
 
-/** Title of a section plus the line saying whether, and when, changes apply. */
+/** Title of a section plus the notice saying whether, and when, changes apply. */
 @Composable
 internal fun SectionHeader(
     @StringRes title: Int,
     settings: VpnSettings,
     status: ClashStatus,
 ) {
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(text = stringResource(title), style = PicoTheme.typography.titleLarge, maxLines = 1)
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PageHeader(title = stringResource(title))
 
-        val hint = when {
-            status.running -> stringResource(R.string.settings_locked_running)
-            settings.loaded && status.known -> stringResource(R.string.settings_apply_next_start)
-            else -> null
+        when {
+            status.running -> Notice(
+                text = stringResource(R.string.settings_locked_running),
+                kind = NoticeKind.Locked,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            settings.loaded && status.known -> Notice(
+                text = stringResource(R.string.settings_apply_next_start),
+                kind = NoticeKind.Info,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
-        hint?.let { Text(text = it, style = PicoTheme.typography.bodyMedium) }
-        settings.message?.let { Text(text = it, style = PicoTheme.typography.bodySmall) }
+        settings.message?.let {
+            Notice(text = it, kind = NoticeKind.Error, modifier = Modifier.fillMaxWidth())
+        }
     }
 }
 

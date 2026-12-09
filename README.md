@@ -7,11 +7,14 @@ GPL-3.0). This repository starts its own history and has no git link to that pro
 
 ## Features
 
-- **Main window**: start/stop switch (asks for VPN permission the first time), running
-  state, active profile, traffic.
-- **Profile list** (right half of the main window): tap a profile to select it (a running
-  proxy reloads it at once), re-download a subscription with the update button, delete
-  with confirmation. A profile being imported shows its download/verify step; failed
+- **Main window**: a navigation column on the left, as in the other windows: a status card
+  (running state, start/stop switch that asks for VPN permission the first time, active
+  profile, traffic), then "代理组", "设置" and "收起为小卡片". The profile list fills the
+  rest.
+- **Profile list** (right of the main window, "扫码导入" in its header): one card per
+  profile with its source, last update, expiry and subscription usage bar. Tap a profile
+  to select it (a running proxy reloads it at once), re-download a subscription with the
+  update button, delete with confirmation. A profile being imported shows its download/verify step; failed
   imports are removed instead of being left half-created.
 - **Toggle card**: the collapsed form of the main window, standing in for the
   quick-settings tile that PICO OS does not offer: name, state, switch, traffic and profile,
@@ -37,7 +40,8 @@ GPL-3.0). This repository starts its own history and has no git link to that pro
 
 - **Proxy groups** ("代理组" in the main window, its own window): mode switch (rule /
   global / direct, for this session as in the phone app), the groups with their current
-  proxy, and the selected group's proxies with latency. Tap a proxy to switch a manual
+  proxy, and the selected group's proxies with latency (green up to 300 ms, amber up to
+  800 ms, red above or on timeout). Tap a proxy to switch a manual
   (Selector) group; the choice is saved per profile. "测速" tests the group's latency.
   Needs the proxy running.
 
@@ -81,7 +85,7 @@ is denied. Import and start/stop results are also shown in the windows themselve
 
 | Module | Origin | Role |
 | --- | --- | --- |
-| `spatial` | new | The app: Spatial UI (Compose) windows, `MainApplication`, `MainActivity` |
+| `spatial` | new | The app: Spatial UI (Compose) windows, `MainApplication`, `MainActivity`. Spacing, text tones, cards and notices shared by all windows are in `spatial/.../spatial/ui/Design.kt` |
 | `client` | from ClashMetaForAndroid `app` | UI-side IPC client: `Remote`, `StatusClient`, `withClash` / `withProfile`, `startClashService` |
 | `core` | ClashMetaForAndroid | mihomo core (Go, submodule `core/src/foss/golang/clash`) + JNI bridge |
 | `service` | ClashMetaForAndroid | `ClashService` / `TunService` (VpnService), profiles, runs in `:background` |
@@ -206,6 +210,10 @@ With adb root on a Swan:
   `dumpsys window windows`. Taps reach only the focused window; to focus the main window,
   send it the launcher intent (`am start -a android.intent.action.MAIN -c
   android.intent.category.LAUNCHER -n <applicationId>/com.github.kr328.clash.MainActivity`).
+  This is not reliable while another of the app's windows is open: once, with the proxy
+  groups window open, `dumpsys window` reported the main window focused after the launcher
+  intent, yet the tap landed in the proxy groups window (and switched its mode). Close the
+  other windows first (see Window buttons below), or dump right before tapping.
   `uiautomator dump` lists the focused window's Compose nodes with their bounds.
 - **Window buttons**: the system close and minimize buttons are not Android windows. Their
   effect can be replayed as root: `service call spatial_container 1 i32 <id> i32 1` closes

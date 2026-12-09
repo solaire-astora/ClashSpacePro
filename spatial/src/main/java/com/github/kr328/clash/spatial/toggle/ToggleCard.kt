@@ -3,9 +3,12 @@ package com.github.kr328.clash.spatial.toggle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,7 +19,11 @@ import com.github.kr328.clash.R
 import com.github.kr328.clash.spatial.profileText
 import com.github.kr328.clash.spatial.rememberClashControl
 import com.github.kr328.clash.spatial.rememberToggleCardSwap
-import com.github.kr328.clash.spatial.statusText
+import com.github.kr328.clash.spatial.stateColor
+import com.github.kr328.clash.spatial.stateText
+import com.github.kr328.clash.spatial.ui.Semantic
+import com.github.kr328.clash.spatial.ui.StatusDot
+import com.github.kr328.clash.spatial.ui.Tones
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.IconButton
 import com.pico.spatial.ui.design.PicoTheme
@@ -39,18 +46,19 @@ fun ToggleCard(modifier: Modifier = Modifier, startHidden: Boolean = false) {
     val status = control.status
     val expand = rememberToggleCardSwap(startHidden)
 
-    // Running: traffic, then the profile. Stopped: the profile. An error replaces the
-    // second line.
+    // Running: traffic, then the profile. Stopped: the profile. An error (or why the service
+    // stopped) replaces the second line.
     val traffic = status.traffic?.let { stringResource(R.string.traffic_total, it) }
     val profile = status.profileText()
     val firstLine = traffic ?: profile
-    val secondLine = status.message ?: profile.takeIf { traffic != null }
+    val error = status.message ?: status.stopReason
+    val secondLine = error ?: profile.takeIf { traffic != null }
 
+    // The window's corners are rounded by 32 dp: keep the content clear of them.
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(start = 24.dp, end = 16.dp, top = 16.dp, bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(start = 28.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -58,7 +66,8 @@ fun ToggleCard(modifier: Modifier = Modifier, startHidden: Boolean = false) {
         ) {
             Text(
                 text = stringResource(R.string.launch_name),
-                style = PicoTheme.typography.titleMedium,
+                style = PicoTheme.typography.titleSmall,
+                color = Tones.Secondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -71,13 +80,18 @@ fun ToggleCard(modifier: Modifier = Modifier, startHidden: Boolean = false) {
             }
         }
 
+        Spacer(modifier = Modifier.weight(1f))
+
         Row(
-            modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            StatusDot(color = status.stateColor(), size = 12.dp)
+            Spacer(modifier = Modifier.width(12.dp))
             Text(
-                text = status.statusText(),
-                style = PicoTheme.typography.bodyLarge,
+                text = status.stateText(),
+                style = PicoTheme.typography.headlineLarge,
+                color = Tones.Primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -89,19 +103,28 @@ fun ToggleCard(modifier: Modifier = Modifier, startHidden: Boolean = false) {
             )
         }
 
-        Text(
-            text = firstLine,
-            style = PicoTheme.typography.bodySmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        secondLine?.let {
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Column(
+            modifier = Modifier.padding(end = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             Text(
-                text = it,
+                text = firstLine,
                 style = PicoTheme.typography.bodySmall,
+                color = Tones.Secondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            secondLine?.let {
+                Text(
+                    text = it,
+                    style = PicoTheme.typography.bodySmall,
+                    color = if (error != null) Semantic.negative else Tones.Secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

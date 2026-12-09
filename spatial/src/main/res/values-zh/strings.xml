@@ -23,7 +23,8 @@
     <string name="qr_no_camera_permission">没有相机权限</string>
     <string name="qr_scan_failed">扫码失败：%s</string>
     <string name="profiles_title">配置</string>
-    <string name="profiles_empty">还没有配置，点「扫码导入」添加。</string>
+    <string name="profiles_empty_title">还没有配置</string>
+    <string name="profiles_empty">扫描订阅链接的二维码即可导入配置。</string>
     <string name="profile_selected">已选用</string>
     <string name="profile_pending">导入未完成</string>
     <string name="profile_type_file">本地文件</string>
@@ -52,7 +53,8 @@
     <string name="qr_scan_hint">让二维码处在画面中央，头部保持不动。单手捏住向上拖放大（最大 5×），向下拖缩小。</string>
     <string name="open_proxies">代理组</string>
     <string name="proxies_title">代理组</string>
-    <string name="proxies_not_running">代理未运行。启动后才能查看和切换代理组。</string>
+    <string name="proxies_not_running_title">代理未运行</string>
+    <string name="proxies_not_running">启动代理后即可查看和切换代理组。</string>
     <string name="proxies_direct_mode">直连模式下所有连接都直连，没有代理组。</string>
     <string name="proxies_empty">这个配置没有代理组。</string>
     <string name="mode_rule">规则</string>
@@ -117,4 +119,9 @@
     <string name="credit_cmfa_summary">MetaCubeX，源自 Kr328 的 Clash for Android · GPL-3.0 · VPN 服务、配置管理和内核桥接</string>
     <string name="credit_mihomo">mihomo</string>
     <string name="credit_mihomo_summary">MetaCubeX · GPL-3.0 · 代理内核</string>
+
+    <string name="label_profile">配置</string>
+    <string name="label_traffic">流量</string>
+    <string name="profile_in_use">使用中</string>
+    <string name="start_proxy">启动代理</string>
 </resources>

@@ -5,12 +5,13 @@ import android.net.Uri
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import android.text.format.Formatter
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,7 +32,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,13 +42,25 @@ import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.spatial.ImportState
 import com.github.kr328.clash.spatial.ProfileImports
 import com.github.kr328.clash.spatial.describe
+import com.github.kr328.clash.spatial.ui.Card
+import com.github.kr328.clash.spatial.ui.Dimens
+import com.github.kr328.clash.spatial.ui.EmptyState
+import com.github.kr328.clash.spatial.ui.Message
+import com.github.kr328.clash.spatial.ui.Notice
+import com.github.kr328.clash.spatial.ui.NoticeKind
+import com.github.kr328.clash.spatial.ui.PageHeader
+import com.github.kr328.clash.spatial.ui.Pill
+import com.github.kr328.clash.spatial.ui.Semantic
+import com.github.kr328.clash.spatial.ui.Tones
+import com.github.kr328.clash.spatial.ui.neutralButtonColors
+import com.github.kr328.clash.spatial.ui.neutralIconButtonColors
 import com.github.kr328.clash.util.withProfile
 import com.pico.spatial.ui.design.Button
-import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.CircularProgressIndicator
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.IconButton
-import com.pico.spatial.ui.design.ListItem
+import com.pico.spatial.ui.design.LinearProgressDefaults
+import com.pico.spatial.ui.design.LinearProgressIndicator
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.ScrollIndicator
 import com.pico.spatial.ui.design.Text
@@ -57,10 +69,8 @@ import com.pico.spatial.ui.design.icons.outlined.CheckCircle
 import com.pico.spatial.ui.design.icons.outlined.DashedCircle
 import com.pico.spatial.ui.design.icons.outlined.Delete
 import com.pico.spatial.ui.design.icons.outlined.Download
+import com.pico.spatial.ui.design.icons.outlined.ScanCode
 import com.pico.spatial.ui.design.windows.AlertDialog
-import com.pico.spatial.ui.foundation.vibrant.Vibrant
-import com.pico.spatial.ui.foundation.vibrant.withVibrant
-import com.pico.spatial.ui.graphics.Vibrant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -87,8 +97,8 @@ class ProfileListState internal constructor(
     var updating by mutableStateOf<Set<UUID>>(emptySet())
         private set
 
-    /** Result of the last action, shown above the list. */
-    var message by mutableStateOf<String?>(null)
+    /** Result or progress of the last action, shown above the list. */
+    var message by mutableStateOf<Message?>(null)
         private set
 
     /** Time the update times are shown relative to; moves on with every refresh. */
@@ -114,7 +124,10 @@ class ProfileListState internal constructor(
                 throw e
             } catch (e: Exception) {
                 Log.w("Select profile ${profile.name}: $e", e)
-                message = context.getString(R.string.profile_switch_failed, e.message ?: e.toString())
+                message = Message(
+                    context.getString(R.string.profile_switch_failed, e.message ?: e.toString()),
+                    NoticeKind.Error,
+                )
             }
             refresh()
             onActiveChanged()
@@ -132,7 +145,7 @@ class ProfileListState internal constructor(
         if (profile.uuid in updating || !profile.imported || profile.type == Profile.Type.File) return
 
         updating = updating + profile.uuid
-        message = context.getString(R.string.profile_updating, profile.name)
+        message = Message(context.getString(R.string.profile_updating, profile.name), NoticeKind.Progress)
         scope.launch {
             message = try {
                 withProfile {
@@ -141,8 +154,11 @@ class ProfileListState internal constructor(
                         commit(profile.uuid) { status ->
                             // Binder thread: hand the progress to the window's scope.
                             scope.launch {
-                                message = context.getString(
-                                    R.string.profile_updating_progress, profile.name, status.describe(context)
+                                message = Message(
+                                    context.getString(
+                                        R.string.profile_updating_progress, profile.name, status.describe(context)
+                                    ),
+                                    NoticeKind.Progress,
                                 )
                             }
                         }
@@ -153,12 +169,15 @@ class ProfileListState internal constructor(
                     }
                 }
                 Log.i("Updated profile ${profile.name}")
-                context.getString(R.string.profile_update_done, profile.name)
+                Message(context.getString(R.string.profile_update_done, profile.name), NoticeKind.Success)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w("Update profile ${profile.name}: $e", e)
-                context.getString(R.string.profile_update_failed, profile.name, e.message ?: e.toString())
+                Message(
+                    context.getString(R.string.profile_update_failed, profile.name, e.message ?: e.toString()),
+                    NoticeKind.Error,
+                )
             } finally {
                 updating = updating - profile.uuid
             }
@@ -177,7 +196,10 @@ class ProfileListState internal constructor(
                 throw e
             } catch (e: Exception) {
                 Log.w("Delete profile ${profile.name}: $e", e)
-                message = context.getString(R.string.profile_delete_failed, e.message ?: e.toString())
+                message = Message(
+                    context.getString(R.string.profile_delete_failed, e.message ?: e.toString()),
+                    NoticeKind.Error,
+                )
             }
             refresh()
             if (profile.active) onActiveChanged()
@@ -206,45 +228,60 @@ fun rememberProfileList(onActiveChanged: () -> Unit): ProfileListState {
     return state
 }
 
-/** The profile list pane of the main window: tap to select, update or delete per row. */
+/**
+ * The profile pane of the main window: header with QR import, feedback, then one card per
+ * profile. Tap a card to select the profile; update and delete are on the card.
+ */
 @Composable
 fun ProfileList(
     state: ProfileListState,
     running: Boolean,
+    onScan: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Feedback of the window (imports, QR scans), shown above the list's own. */
+    messages: List<Message> = emptyList(),
 ) {
     var deleting by remember { mutableStateOf<Profile?>(null) }
     val context = LocalContext.current
     val importState by ProfileImports.state.collectAsState()
     val importing = importState as? ImportState.Running
 
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.profiles_title),
-            style = PicoTheme.typography.titleLarge,
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        PageHeader(
+            title = stringResource(R.string.profiles_title),
+            actions = {
+                Button(
+                    onClick = onScan,
+                    leadingIcon = { Icon(imageVector = PicoIcons.Outlined.ScanCode, contentDescription = null) },
+                ) {
+                    Text(text = stringResource(R.string.scan_qr_import))
+                }
+            },
         )
 
-        state.message?.let {
-            Text(text = it, style = PicoTheme.typography.bodySmall)
-        }
-
-        if (state.loaded && state.profiles.isEmpty()) {
-            Text(
-                text = stringResource(R.string.profiles_empty),
-                style = PicoTheme.typography.bodyMedium,
-            )
+        val notices = messages + listOfNotNull(state.message)
+        if (notices.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                notices.forEach { Notice(text = it.text, kind = it.kind, modifier = Modifier.fillMaxWidth()) }
+            }
         }
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            val listState = rememberLazyListState()
+            if (state.loaded && state.profiles.isEmpty()) {
+                EmptyState(
+                    icon = PicoIcons.Outlined.ScanCode,
+                    title = stringResource(R.string.profiles_empty_title),
+                    description = stringResource(R.string.profiles_empty),
+                )
+                return@Box
+            }
 
+            val listState = rememberLazyListState()
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxWidth().padding(end = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(end = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(Dimens.CardGap),
             ) {
                 items(state.profiles, key = { it.uuid }) { profile ->
                     // A profile being imported is pending until the import commits it.
@@ -253,7 +290,7 @@ fun ProfileList(
                     } else {
                         null
                     }
-                    ProfileRow(
+                    ProfileCard(
                         profile = profile,
                         now = state.now,
                         importProgress = importProgress,
@@ -283,7 +320,7 @@ fun ProfileList(
 }
 
 @Composable
-private fun ProfileRow(
+private fun ProfileCard(
     profile: Profile,
     now: Long,
     /** Set while this profile is being imported: replaces its details and actions. */
@@ -295,44 +332,77 @@ private fun ProfileRow(
 ) {
     val context = LocalContext.current
 
-    ListItem(
-        headlineContent = {
-            Text(text = profile.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        },
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = profile.imported && !profile.active, onClick = onSelect),
-        supportingContent = {
-            Text(
-                text = importProgress ?: profile.details(context, now),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        leadingContent = {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onSelect,
+        enabled = profile.imported && !profile.active,
+        contentPadding = PaddingValues(start = Dimens.CardPadding, end = 12.dp, top = 16.dp, bottom = 16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             if (profile.active) {
                 Icon(
                     imageVector = PicoIcons.Outlined.CheckCircle,
                     contentDescription = stringResource(R.string.profile_selected),
+                    tint = Semantic.accent,
+                    modifier = Modifier.size(26.dp),
                 )
             } else {
-                Icon(imageVector = PicoIcons.Outlined.DashedCircle, contentDescription = null)
+                Icon(
+                    imageVector = PicoIcons.Outlined.DashedCircle,
+                    contentDescription = null,
+                    tint = Tones.Tertiary,
+                    modifier = Modifier.size(26.dp),
+                )
             }
-        },
-        trailingContent = {
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = profile.name,
+                        style = PicoTheme.typography.titleMedium,
+                        color = Tones.Primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (profile.active) {
+                        Pill(text = stringResource(R.string.profile_in_use), color = Semantic.accent)
+                    }
+                }
+                Text(
+                    text = importProgress ?: profile.details(context, now),
+                    style = PicoTheme.typography.bodySmall,
+                    color = Tones.Secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (importProgress == null && profile.imported && profile.total > 0) {
+                    UsageBar(profile)
+                }
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (importProgress != null) {
-                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                    CircularProgressIndicator(modifier = Modifier.size(28.dp))
                     return@Row
                 }
                 if (profile.imported && profile.type != Profile.Type.File) {
                     if (updating) {
-                        CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                        Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                        }
                     } else {
-                        IconButton(onClick = onUpdate) {
+                        IconButton(onClick = onUpdate, colors = neutralIconButtonColors()) {
                             Icon(
                                 imageVector = PicoIcons.Outlined.Download,
                                 contentDescription = stringResource(R.string.profile_update),
@@ -340,15 +410,45 @@ private fun ProfileRow(
                         }
                     }
                 }
-                IconButton(onClick = onDelete, enabled = !updating) {
+                IconButton(onClick = onDelete, colors = neutralIconButtonColors(), enabled = !updating) {
                     Icon(
                         imageVector = PicoIcons.Outlined.Delete,
                         contentDescription = stringResource(R.string.profile_delete),
                     )
                 }
             }
-        },
-    )
+        }
+    }
+}
+
+/** Subscription usage: a bar plus "used / total". */
+@Composable
+private fun UsageBar(profile: Profile) {
+    val context = LocalContext.current
+    val used = profile.upload + profile.download
+    val fraction = (used.toDouble() / profile.total).coerceIn(0.0, 1.0).toFloat()
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        LinearProgressIndicator(
+            progress = { fraction },
+            modifier = Modifier.weight(1f),
+            height = LinearProgressDefaults.Small,
+        )
+        Text(
+            text = context.getString(
+                R.string.profile_usage,
+                Formatter.formatShortFileSize(context, used),
+                Formatter.formatShortFileSize(context, profile.total),
+            ),
+            style = PicoTheme.typography.bodySmall,
+            color = Tones.Secondary,
+            maxLines = 1,
+        )
+    }
 }
 
 @Composable
@@ -372,13 +472,7 @@ private fun DeleteDialog(
         buttons = {
             // Same layout as the SpatialUI sample: right-aligned, neutral cancel button first.
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Button(
-                    onClick = onDismiss,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Vibrant.withVibrant(Vibrant.Neutral),
-                        contentColor = Color.Vibrant.withVibrant(Vibrant.Darkest),
-                    ),
-                ) {
+                Button(onClick = onDismiss, colors = neutralButtonColors()) {
                     Text(text = stringResource(R.string.cancel))
                 }
                 Spacer(Modifier.width(8.dp))
@@ -390,7 +484,7 @@ private fun DeleteDialog(
     )
 }
 
-/** Second line of a row: source, last update, subscription usage and expiry, as far as known. */
+/** Second line of a card: source, last update and expiry, as far as known. */
 private fun Profile.details(context: Context, now: Long): String {
     if (!imported) return context.getString(R.string.profile_pending)
 
@@ -410,14 +504,6 @@ private fun Profile.details(context: Context, now: Long): String {
             DateUtils.getRelativeTimeSpanString(updatedAt, now, DateUtils.MINUTE_IN_MILLIS)
         }
         parts += context.getString(R.string.profile_updated_at, ago)
-    }
-
-    if (total > 0) {
-        parts += context.getString(
-            R.string.profile_usage,
-            Formatter.formatShortFileSize(context, upload + download),
-            Formatter.formatShortFileSize(context, total),
-        )
     }
 
     if (expire > 0) {
