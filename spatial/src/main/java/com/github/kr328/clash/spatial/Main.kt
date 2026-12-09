@@ -1,0 +1,33 @@
+package com.github.kr328.clash.spatial
+
+import androidx.compose.ui.unit.dp
+import com.github.kr328.clash.spatial.home.HomeScreen
+import com.github.kr328.clash.spatial.toggle.TOGGLE_CARD_ID
+import com.github.kr328.clash.spatial.toggle.ToggleCard
+import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.foundation.dsl.DefaultWindowContainer
+import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
+import com.pico.spatial.ui.foundation.dsl.WindowContainer
+import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
+import com.pico.spatial.ui.platform.resize.CaptionBarType
+
+/** Spatial container declarations, registered from MainApplication via launch(::mainApp). */
+fun mainApp(scope: SpatialAppScope) =
+    with(scope) {
+        DefaultWindowContainer {
+            PicoTheme {
+                HomeScreen()
+            }
+        }
+
+        // 360x200 dp is just above the 320x180 dp minimum window size in the PICO design guide.
+        WindowContainer(
+            TOGGLE_CARD_ID,
+            defaultSize = WindowContainerSize(width = 360.dp, height = 200.dp),
+            defaultCaptionBarType = CaptionBarType.AutomaticHide,
+        ) {
+            PicoTheme {
+                ToggleCard()
+            }
+        }
+    }

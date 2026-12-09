@@ -1,0 +1,229 @@
+package com.github.kr328.clash.spatial
+
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.github.kr328.clash.R
+import com.github.kr328.clash.core.util.trafficTotal
+import com.github.kr328.clash.remote.Broadcasts
+import com.github.kr328.clash.remote.Remote
+import com.github.kr328.clash.remote.StatusClient
+import com.github.kr328.clash.util.startClashService
+import com.github.kr328.clash.util.stopClashService
+import com.github.kr328.clash.util.withClash
+import com.github.kr328.clash.util.withProfile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.UUID
+
+/** Clash state as one window sees it. Every window keeps its own copy, fed by the same broadcasts. */
+@Stable
+class ClashStatus {
+    var running by mutableStateOf(false)
+        internal set
+    var stopReason by mutableStateOf<String?>(null)
+        internal set
+    var activeProfile by mutableStateOf<String?>(null)
+        internal set
+
+    /** Total forwarded traffic; null while stopped. */
+    var traffic by mutableStateOf<String?>(null)
+        internal set
+
+    /** Last user-facing error of an action started from this window. */
+    var message by mutableStateOf<String?>(null)
+        internal set
+}
+
+@Composable
+fun ClashStatus.statusText(): String {
+    val reason = stopReason
+    return when {
+        running -> stringResource(R.string.status_running)
+        reason != null -> stringResource(R.string.status_stopped_with_reason, reason)
+        else -> stringResource(R.string.status_stopped)
+    }
+}
+
+@Composable
+fun ClashStatus.profileText(): String {
+    val profile = activeProfile
+    return if (profile != null) {
+        stringResource(R.string.active_profile, profile)
+    } else {
+        stringResource(R.string.no_active_profile)
+    }
+}
+
+/** Reads the running state straight from the :background status provider (no broadcasts). */
+private class RunningProbe(private val context: Context, private val status: ClashStatus) {
+    /** Same running check as the phone app: the status provider reports a loaded profile. */
+    suspend fun refresh() {
+        status.running =
+            withContext(Dispatchers.IO) { StatusClient(context).currentProfile() } != null
+    }
+
+    /** After a start/stop request, re-checks every 200 ms for up to 5 s until it took effect. */
+    suspend fun follow(expected: Boolean) {
+        repeat(25) {
+            refresh()
+            if (status.running == expected) return
+            delay(200)
+        }
+    }
+}
+
+class ClashControl(
+    val status: ClashStatus,
+    /** Starts or stops Clash; may first ask for VPN consent in this window. */
+    val setEnabled: (Boolean) -> Unit,
+    /** Re-reads the selected profile (suspends until the :background service is bound). */
+    val refreshActiveProfile: suspend () -> Unit,
+)
+
+/**
+ * State and start/stop action for one window (main window or toggle card).
+ * Must be called from that window's content, so the VPN consent dialog is launched by its activity.
+ */
+@Composable
+fun rememberClashControl(): ClashControl {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val status = remember { ClashStatus() }
+    val probe = remember(context, status) { RunningProbe(context, status) }
+
+    val vpnConsent = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            context.startClashService()
+            scope.launch { probe.follow(expected = true) }
+        } else {
+            status.message = context.getString(R.string.vpn_permission_denied)
+        }
+    }
+
+    val control = remember(status, vpnConsent) {
+        val refreshActiveProfile: suspend () -> Unit = {
+            status.activeProfile = withProfile { queryActive() }?.name
+        }
+
+        ClashControl(
+            status = status,
+            setEnabled = { enabled ->
+                status.message = null
+
+                if (!enabled) {
+                    context.stopClashService()
+                    scope.launch { probe.follow(expected = false) }
+                } else {
+                    scope.launch {
+                        // Same precondition as the phone app: an imported profile must be selected.
+                        val active = withProfile { queryActive() }
+                        if (active == null || !active.imported) {
+                            status.message = context.getString(R.string.no_profile_selected)
+                            return@launch
+                        }
+
+                        val vpnRequest = context.startClashService()
+                        if (vpnRequest == null) {
+                            probe.follow(expected = true)
+                            return@launch
+                        }
+
+                        try {
+                            vpnConsent.launch(vpnRequest)
+                        } catch (e: ActivityNotFoundException) {
+                            status.message = context.getString(R.string.unable_to_start_vpn)
+                        }
+                    }
+                }
+            },
+            refreshActiveProfile = refreshActiveProfile,
+        )
+    }
+
+    LaunchedEffect(Unit) {
+        control.refreshActiveProfile()
+    }
+
+    // PICO OS 6.3 can hold broadcasts to a foreground app indefinitely (seen on a Swan:
+    // "not runnable because INFINITE_DEFER"), so the running state is polled as well and
+    // the broadcasts below are only a faster path.
+    LaunchedEffect(probe) {
+        while (isActive) {
+            probe.refresh()
+            delay(1000)
+        }
+    }
+
+    // Total forwarded traffic, refreshed every second while running (same cadence as the phone app).
+    LaunchedEffect(status.running) {
+        if (!status.running) {
+            status.traffic = null
+            return@LaunchedEffect
+        }
+
+        // A start usually comes with a profile load; broadcasts announcing it may not arrive.
+        control.refreshActiveProfile()
+
+        while (isActive) {
+            status.traffic = withClash { queryTrafficTotal() }.trafficTotal()
+            delay(1000)
+        }
+    }
+
+    DisposableEffect(Unit) {
+        val observer = object : Broadcasts.Observer {
+            override fun onServiceRecreated() {
+                status.running = false
+            }
+
+            override fun onStarted() {
+                status.running = true
+                status.stopReason = null
+            }
+
+            override fun onStopped(cause: String?) {
+                status.running = false
+                status.stopReason = cause
+            }
+
+            override fun onProfileChanged() {
+                scope.launch { control.refreshActiveProfile() }
+            }
+
+            override fun onProfileUpdateCompleted(uuid: UUID?) = Unit
+
+            override fun onProfileUpdateFailed(uuid: UUID?, reason: String?) = Unit
+
+            override fun onProfileLoaded() {
+                scope.launch { control.refreshActiveProfile() }
+            }
+        }
+
+        Remote.broadcasts.addObserver(observer)
+
+        onDispose {
+            Remote.broadcasts.removeObserver(observer)
+        }
+    }
+
+    return control
+}
