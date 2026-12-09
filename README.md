@@ -36,7 +36,20 @@ GPL-3.0). This repository starts its own history and has no git link to that pro
   (Selector) group; the choice is saved per profile. "测速" tests the group's latency.
   Needs the proxy running.
 
-Not yet available: settings, editing a profile's name, URL or update interval.
+- **Settings** ("设置" in the main window, its own window), three sections:
+  - **网络**: VpnService options: bypass LAN, DNS hijacking, system proxy, allow apps to
+    bypass the VPN, IPv6, and the TUN stack (System / gVisor / Mixed / Mips; Mips is the
+    stored default).
+  - **分应用代理**: all apps, only the selected apps, or all but the selected apps go through
+    the proxy; the app list has search, a "show system apps" switch, and lists the selected
+    apps first.
+  - **关于**: app and mihomo core versions, license and credits.
+
+  `TunService` reads these when the VPN starts, so they are locked (dimmed) while the proxy
+  runs and apply at the next start. There is no restart button.
+
+Not yet available: editing a profile's name, URL or update interval; boot auto-start is
+not offered.
 
 ## Using it on PICO OS
 
@@ -137,7 +150,16 @@ Verified on a Swan (PICO OS 6.3.0, Android 16):
   be held). Updating a subscription does not use the phone app's alarm → `ProfileWorker` path; the
   window calls `patch` + `commit` directly so the result and errors show up in it.
 
-Still to verify: boot auto-start.
+- Settings are written from the UI process through `PreferenceProvider` (a content
+  provider in `:background`) into the same `SharedPreferences` instance that `TunService`
+  reads; nothing is cached on the UI side, so no `service` change was needed. Verified with
+  `:background` kept alive between stop and start: IPv6 on adds `fdfe:dcba:9876::1` to
+  `tun0`, bypass LAN off replaces the split routes with `default dev tun0`, the System stack
+  opens a kernel TCP listener on 172.19.0.1, and "all but selected" removes the app's uid
+  from the VPN's uid ranges (`dumpsys connectivity`).
+- A disabled Spatial UI `Switch` drops its track colour, so on and off look the same; the
+  settings window dims locked controls and blocks their input instead.
+
 
 ## Testing on a device
 
@@ -155,6 +177,10 @@ With adb root on a Swan:
   container is an Android window at the display origin (the main window is 1920×1280 for
   960×640 dp); dialogs are separate windows, centred in it. Read the frames with
   `dumpsys window windows`.
+- **Typing**: focusing a text field opens the system keyboard, a window at the display
+  origin ([0,0][1488,864] on one device) that takes the taps there while it is shown. Type
+  with `input text`, delete with `input keyevent KEYCODE_DEL`; `KEYCODE_ENTER` runs the
+  settings search action, which closes the keyboard.
 
 ## License
 

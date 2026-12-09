@@ -36,6 +36,7 @@ import com.github.kr328.clash.spatial.proxies.PROXIES_ID
 import com.github.kr328.clash.spatial.profiles.rememberProfileList
 import com.github.kr328.clash.spatial.qrCodeRequest
 import com.github.kr328.clash.spatial.rememberClashControl
+import com.github.kr328.clash.spatial.settings.SETTINGS_ID
 import com.github.kr328.clash.spatial.statusText
 import com.github.kr328.clash.spatial.toggle.TOGGLE_CARD_ID
 import com.pico.spatial.ui.design.Button
@@ -149,8 +150,13 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                     Text(text = stringResource(R.string.scan_qr_import))
                 }
 
-                Button(onClick = { context.openWindowContainer(PROXIES_ID, PROXIES_ID) }) {
-                    Text(text = stringResource(R.string.open_proxies))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(onClick = { context.openWindowContainer(PROXIES_ID, PROXIES_ID) }) {
+                        Text(text = stringResource(R.string.open_proxies))
+                    }
+                    Button(onClick = { context.openWindowContainer(SETTINGS_ID, SETTINGS_ID) }) {
+                        Text(text = stringResource(R.string.open_settings))
+                    }
                 }
 
                 // With a tag the window is reused: opening it again brings the existing one to the front.

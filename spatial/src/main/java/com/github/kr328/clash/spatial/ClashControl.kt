@@ -37,6 +37,10 @@ import java.util.UUID
 class ClashStatus {
     var running by mutableStateOf(false)
         internal set
+
+    /** False until [running] has been read from the status provider once. */
+    var known by mutableStateOf(false)
+        internal set
     var stopReason by mutableStateOf<String?>(null)
         internal set
     var activeProfile by mutableStateOf<String?>(null)
@@ -77,6 +81,7 @@ private class RunningProbe(private val context: Context, private val status: Cla
     suspend fun refresh() {
         status.running =
             withContext(Dispatchers.IO) { StatusClient(context).currentProfile() } != null
+        status.known = true
     }
 
     /** After a start/stop request, re-checks every 200 ms for up to 5 s until it took effect. */

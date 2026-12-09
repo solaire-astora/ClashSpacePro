@@ -4,6 +4,8 @@ import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.spatial.home.HomeScreen
 import com.github.kr328.clash.spatial.proxies.PROXIES_ID
 import com.github.kr328.clash.spatial.proxies.ProxyGroupsWindow
+import com.github.kr328.clash.spatial.settings.SETTINGS_ID
+import com.github.kr328.clash.spatial.settings.SettingsWindow
 import com.github.kr328.clash.spatial.toggle.TOGGLE_CARD_ID
 import com.github.kr328.clash.spatial.toggle.ToggleCard
 import com.pico.spatial.ui.design.PicoTheme
@@ -40,6 +42,16 @@ fun mainApp(scope: SpatialAppScope) =
         ) {
             PicoTheme {
                 ProxyGroupsWindow()
+            }
+        }
+
+        // Section list plus a settings pane wide enough for the app list's search row.
+        WindowContainer(
+            SETTINGS_ID,
+            defaultSize = WindowContainerSize(width = 1100.dp, height = 720.dp),
+        ) {
+            PicoTheme {
+                SettingsWindow()
             }
         }
     }
