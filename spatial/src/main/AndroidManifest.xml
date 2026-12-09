@@ -22,10 +22,10 @@
     <application
         android:name=".MainApplication"
         android:allowBackup="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/ic_spatial_launcher"
         android:label="@string/application_name"
         android:networkSecurityConfig="@xml/network_security_config"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:roundIcon="@mipmap/ic_spatial_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.SpatialApp"
         tools:targetApi="35">
@@ -35,6 +35,13 @@
         <meta-data
             android:name="releaseCode"
             android:value="@integer/release_code" />
+        <!-- PICO OS 6 layered app icon (res/values/drawables_3d.xml). -->
+        <meta-data
+            android:name="icon.3d.list"
+            android:resource="@array/icon_3d_list" />
+        <meta-data
+            android:name="icon.sdf.list"
+            android:resource="@array/icon_sdf_list" />
 
         <!--
             Default spatial window container. The class name must stay

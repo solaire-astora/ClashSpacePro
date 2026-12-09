@@ -1,6 +1,6 @@
 <resources>
-    <string name="launch_name" translatable="false">ClashSpacePro</string>
-    <string name="application_name" translatable="false">ClashSpacePro</string>
+    <string name="launch_name" translatable="false">Junction XR</string>
+    <string name="application_name" translatable="false">Junction XR</string>
 
     <string name="status_running">Running</string>
     <string name="status_stopped">Stopped</string>
@@ -116,7 +116,7 @@
     <string name="about_reading">Reading…</string>
     <string name="about_unavailable">Unavailable</string>
     <string name="about_license_title">License</string>
-    <string name="about_license">ClashSpacePro is free software: you can redistribute and modify it under the GNU General Public License v3.0 (GPL-3.0). It comes with ABSOLUTELY NO WARRANTY. It ports ClashMetaForAndroid 2.11.37 to PICO OS and runs the mihomo core, both GPL-3.0. The complete source code is published at the link below.</string>
+    <string name="about_license">Junction XR is free software: you can redistribute and modify it under the GNU General Public License v3.0 (GPL-3.0). It comes with ABSOLUTELY NO WARRANTY. It ports ClashMetaForAndroid 2.11.37 to PICO OS and runs the mihomo core, both GPL-3.0. The complete source code is published at the link below.</string>
     <string name="about_credits">Credits</string>
     <string name="credit_cmfa">ClashMetaForAndroid</string>
     <string name="credit_cmfa_summary">MetaCubeX, based on Kr328\'s Clash for Android · GPL-3.0 · VPN service, profiles and core bridge</string>

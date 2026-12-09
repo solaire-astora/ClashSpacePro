@@ -65,7 +65,8 @@ subprojects {
         defaultConfig {
             if (isApp) {
                 val customApplicationId = queryConfigProperty("custom.application.id") as? String?
-                applicationId = customApplicationId.takeIf { it?.isNotBlank() == true } ?: "io.github.solaire_astora.clashspacepro"
+                // Fixed from the first Vibe Lab submission on: a new ID makes a different app.
+                applicationId = customApplicationId.takeIf { it?.isNotBlank() == true } ?: "io.github.solaire_astora.junctionxr"
             }
 
             // The app keeps the original package so that service notifications, which open
@@ -77,8 +78,10 @@ subprojects {
             minSdk = 35
             targetSdk = 35
 
-            versionName = "2.11.37"
-            versionCode = 211037
+            // The app's own version; versionCode = major * 1000000 + minor * 1000 + patch.
+            // The core still identifies itself as ClashMetaForAndroid 2.11.37 (core/build.gradle.kts).
+            versionName = "1.0.0"
+            versionCode = 1000000
 
             resValue("string", "release_name", "v$versionName")
             resValue("integer", "release_code", "$versionCode")
@@ -97,7 +100,7 @@ subprojects {
             if (!isApp) {
                 consumerProguardFiles("consumer-rules.pro")
             } else {
-                setProperty("archivesBaseName", "ClashSpacePro-$versionName")
+                setProperty("archivesBaseName", "JunctionXR-$versionName")
             }
         }
 

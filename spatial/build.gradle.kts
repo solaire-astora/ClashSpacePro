@@ -21,8 +21,6 @@ android {
 }
 
 dependencies {
-    compileOnly(project(":hideapi"))
-
     implementation(project(":client"))
     implementation(project(":core"))
     implementation(project(":service"))

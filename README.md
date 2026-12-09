@@ -1,17 +1,22 @@
-# ClashSpacePro
+# Junction XR
 
 A spatial app for PICO OS 6 (PICO Space Pro, code name Swan) that runs the Clash Meta
 (mihomo) core as a system VPN. The UI is built with the PICO Spatial SDK; the core, VPN
 service and shared modules come from ClashMetaForAndroid 2.11.37 (commit 6e635124,
 GPL-3.0). This repository starts its own history and has no git link to that project.
 
+The app was called ClashSpacePro before 1.0.0 (application ID
+`io.github.solaire_astora.clashspacepro`); the repository keeps that name. From 1.0.0 the
+application ID is `io.github.solaire_astora.junctionxr`, installed next to an old build
+rather than over it.
+
 Source: <https://github.com/solaire-astora/ClashSpacePro>
 
 ## Features
 
 - **Main window**: a navigation column on the left, as in the other windows: a status card
-  (running state, start/stop switch that asks for VPN permission the first time, active
-  profile, traffic), then "代理组", "设置" and "收起为小卡片". The profile list fills the
+  (running state, start/stop switch that asks for notification and VPN permission the first
+  time, active profile, traffic), then "代理组", "设置" and "收起为小卡片". The profile list fills the
   rest.
 - **Profile list** (right of the main window, "扫码导入" in its header): one card per
   profile with its source, last update, expiry and subscription usage bar. Tap a profile
@@ -51,7 +56,7 @@ Source: <https://github.com/solaire-astora/ClashSpacePro>
   and `TOGGLE_CLASH` start, stop or toggle the VPN, for example over adb:
 
   ```bash
-  adb shell am start -a io.github.solaire_astora.clashspacepro.action.TOGGLE_CLASH
+  adb shell am start -a io.github.solaire_astora.junctionxr.action.TOGGLE_CLASH
   ```
 
 - **Proxy groups** ("代理组" in the main window, its own window): mode switch (rule /
@@ -100,6 +105,23 @@ hidden one.
 Allow notifications for the app: PICO OS drops its toasts while notification permission
 is denied. Import and start/stop results are also shown in the windows themselves.
 
+The app asks for the permission once, at the first start of the VPN (main window or toggle
+card), and starts either way; it never asks at launch, and not again after a denial
+(`shouldAskNotificationPermission` in `ClashControl.kt`). App store rules (PICO) forbid
+prompts before the feature that needs them, and repeated prompts.
+
+## App icon
+
+`artwork/icon/make_icon.py` draws the icon (a rail junction: a straight track and a branch
+leaving it at a switch point) and writes every file made from it: the PICO OS 6 layered
+icon (`res/drawable/icon_3d_layer_*.png`, background and foreground, with their
+distance-field images `icon_3d_sdf_*.png`, listed by the manifest's `icon.3d.list` /
+`icon.sdf.list` meta-data as in PICO's Spatial UI sample), the flat icon
+`res/mipmap-xxxhdpi/ic_spatial_launcher.png` (`android:icon`), the notification icon
+`res/drawable/ic_logo_service.xml` (overrides the service module's Clash Meta logo), and
+the store uploads in `artwork/icon/store/`. Change the geometry or colours at the top of
+the script and run it (`python3 artwork/icon/make_icon.py`, needs Pillow, numpy, scipy).
+
 ## Modules
 
 | Module | Origin | Role |
@@ -108,7 +130,7 @@ is denied. Import and start/stop results are also shown in the windows themselve
 | `client` | from ClashMetaForAndroid `app` | UI-side IPC client: `Remote`, `StatusClient`, `withClash` / `withProfile`, `startClashService` |
 | `core` | ClashMetaForAndroid | mihomo core (Go, submodule `core/src/foss/golang/clash`, prebuilt into `libclash.so`, see Build) + JNI bridge |
 | `service` | ClashMetaForAndroid | `ClashService` / `TunService` (VpnService), profiles, runs in `:background` |
-| `common`, `hideapi` | ClashMetaForAndroid | shared utilities |
+| `common` | ClashMetaForAndroid | shared utilities |
 
 Keep changes to `core`, `service` and `common` small and listed here: fixes from
 ClashMetaForAndroid are brought over by hand (diff against its release that matches the
@@ -126,6 +148,14 @@ notes):
   switch).
 - `core/build.gradle.kts`, `core/src/main/cpp/CMakeLists.txt`: no Go or git during the
   build; the bridge links the prebuilt `libclash.so` (see Build).
+- `core/build.gradle.kts` (`CMFA_VERSION`), `core/.../bridge/Bridge.kt`: the core is
+  initialised with ClashMetaForAndroid's version 2.11.37 instead of the app's versionName,
+  so subscription downloads keep the User-Agent `ClashMetaForAndroid/2.11.37` (servers pick
+  the config format by it) while the app has its own version.
+- `common/.../compat/App.kt`: the process name comes from the public
+  `Application.getProcessName()` only; upstream's fallback to the hidden
+  `ActivityThread.currentProcessName()` (Android 8 and older) is gone, and with it the
+  `hideapi` module of hidden-API stubs. App stores reject calls to non-public APIs.
 
 The mihomo core is a git submodule (MetaCubeX/mihomo, branch Alpha); update it with
 `git -C core/src/foss/golang/clash fetch`, check out the wanted commit, then run
@@ -141,9 +171,10 @@ Maven Central and `artifact.bytedance.com` (PICO Spatial SDK). Gradle 8.13, AGP 
 ./gradlew assembleRelease   # or :spatial:assembleDebug
 ```
 
-Output: `spatial/build/outputs/apk/release/ClashSpacePro-<version>-release.apk`, signed with
+Output: `spatial/build/outputs/apk/release/JunctionXR-<version>-release.apk`, signed with
 `release.keystore` when `signing.properties` exists, else with the debug key. Application
-ID `io.github.solaire_astora.clashspacepro`, no build flavors. Only `arm64-v8a` is built;
+ID `io.github.solaire_astora.junctionxr`, no build flavors. Version 1.0.0; versionCode
+is major × 1000000 + minor × 1000 + patch. Only `arm64-v8a` is built;
 minSdk is 35 (Spatial SDK requirement), so the APK installs on PICO OS 6 devices only.
 
 The build runs Gradle and the NDK only. Everything else it needs is in the repository:

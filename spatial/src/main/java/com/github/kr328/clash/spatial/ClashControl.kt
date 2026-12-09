@@ -1,8 +1,10 @@
 package com.github.kr328.clash.spatial
 
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -17,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.ContextCompat
 import com.github.kr328.clash.R
 import com.github.kr328.clash.spatial.ui.Semantic
 import com.github.kr328.clash.spatial.ui.Tones
@@ -110,6 +113,24 @@ private class RunningProbe(private val context: Context, private val status: Cla
     }
 }
 
+/**
+ * True once, at the first start of the VPN while notifications are not allowed. App store
+ * rules (PICO): no permission prompt before the feature that needs it is used, and no repeated
+ * prompts; after that the user changes it in the system settings.
+ */
+private fun Context.shouldAskNotificationPermission(): Boolean {
+    val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
+    if (granted) return false
+
+    val prefs = getSharedPreferences("permissions", Context.MODE_PRIVATE)
+    if (prefs.getBoolean(KEY_NOTIFICATIONS_ASKED, false)) return false
+    prefs.edit().putBoolean(KEY_NOTIFICATIONS_ASKED, true).apply()
+    return true
+}
+
+private const val KEY_NOTIFICATIONS_ASKED = "notifications_asked"
+
 class ClashControl(
     val status: ClashStatus,
     /** Starts or stops Clash; may first ask for VPN consent in this window. */
@@ -140,6 +161,26 @@ fun rememberClashControl(): ClashControl {
         }
     }
 
+    // Starts the service, first asking for VPN consent if this app is not yet the VPN.
+    val startService: () -> Unit = {
+        val vpnRequest = context.startClashService()
+        if (vpnRequest == null) {
+            scope.launch { probe.follow(expected = true) }
+        } else {
+            try {
+                vpnConsent.launch(vpnRequest)
+            } catch (e: ActivityNotFoundException) {
+                status.message = context.getString(R.string.unable_to_start_vpn)
+            }
+        }
+    }
+
+    // The service starts whatever the answer: the permission only shows its notification
+    // (and lets PICO OS show the app's toasts).
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { startService() }
+
     val control = remember(status, vpnConsent) {
         val refreshActiveProfile: suspend () -> Unit = {
             status.activeProfile = withProfile { queryActive() }?.name
@@ -162,16 +203,10 @@ fun rememberClashControl(): ClashControl {
                             return@launch
                         }
 
-                        val vpnRequest = context.startClashService()
-                        if (vpnRequest == null) {
-                            probe.follow(expected = true)
-                            return@launch
-                        }
-
-                        try {
-                            vpnConsent.launch(vpnRequest)
-                        } catch (e: ActivityNotFoundException) {
-                            status.message = context.getString(R.string.unable_to_start_vpn)
+                        if (context.shouldAskNotificationPermission()) {
+                            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            startService()
                         }
                     }
                 }

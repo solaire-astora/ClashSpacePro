@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    PICO OS 6 layered app icon, referenced from the manifest (icon.3d.list / icon.sdf.list):
+    the layers front to back and their distance fields, same layout as in PICO's
+    PICO-Spatial-SDK-Sample-SpatialUI. The images are drawn by artwork/icon/make_icon.py.
+-->
+<resources>
+    <array name="icon_sdf_list">
+        <item>@drawable/icon_3d_sdf_1</item>
+        <item>@drawable/icon_3d_sdf_0</item>
+    </array>
+    <array name="icon_3d_list">
+        <item>@drawable/icon_3d_layer_1</item>
+        <item>@drawable/icon_3d_layer_0</item>
+    </array>
+</resources>

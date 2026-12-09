@@ -1,9 +1,6 @@
 package com.github.kr328.clash.spatial.home
 
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,7 +25,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.github.kr328.clash.R
 import com.github.kr328.clash.spatial.ClashStatus
 import com.github.kr328.clash.spatial.ImportState
@@ -84,18 +80,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         onActiveChanged = { scope.launch { control.refreshActiveProfile() } }
     )
 
-    val notificationPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { /* The foreground service runs either way; the permission only shows its notification. */ }
-
-    LaunchedEffect(Unit) {
-        val granted = ContextCompat.checkSelfPermission(
-            context, Manifest.permission.POST_NOTIFICATIONS
-        ) == PackageManager.PERMISSION_GRANTED
-        if (!granted) {
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
+    // The notification permission is asked at the first start (rememberClashControl), not here.
 
     // CameraX + bundled ML Kit in a plain Android activity, shown in this window's container.
     var scanMessage by remember { mutableStateOf<String?>(null) }

@@ -1,25 +1,15 @@
 package com.github.kr328.clash.common.compat
 
-import android.app.ActivityThread
 import android.app.Application
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
-import com.github.kr328.clash.common.log.Log
 
+// Public API since Android 9; minSdk is 35. Upstream fell back to the hidden
+// ActivityThread.currentProcessName() on older versions.
+@Suppress("UnusedReceiverParameter")
 val Application.currentProcessName: String
-    get() {
-        if (Build.VERSION.SDK_INT >= 28)
-            return Application.getProcessName()
-
-        return try {
-            ActivityThread.currentProcessName()
-        } catch (throwable: Throwable) {
-            Log.w("Resolve process name: $throwable")
-
-            packageName
-        }
-    }
+    get() = Application.getProcessName()
 
 fun Drawable.foreground(): Drawable {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
