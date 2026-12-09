@@ -56,9 +56,11 @@ configurations.all {
     }
 }
 
+// The geo data files are committed in src/main/assets: the PICO Vibe Lab cloud build may not
+// reach GitHub. Refresh them by hand with ./gradlew :spatial:updateGeoFiles and commit the result.
 val geoFilesDownloadDir = "src/main/assets"
 
-task("downloadGeoFiles") {
+task("updateGeoFiles") {
 
     val geoFilesUrls = mapOf(
         "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.metadb" to "geoip.metadb",
@@ -78,18 +80,4 @@ task("downloadGeoFiles") {
             }
         }
     }
-}
-
-afterEvaluate {
-    val downloadGeoFilesTask = tasks["downloadGeoFiles"]
-
-    tasks.forEach {
-        if (it.name.startsWith("assemble")) {
-            it.dependsOn(downloadGeoFilesTask)
-        }
-    }
-}
-
-tasks.getByName("clean", type = Delete::class) {
-    delete(file(geoFilesDownloadDir))
 }

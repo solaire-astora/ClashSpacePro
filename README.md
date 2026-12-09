@@ -51,7 +51,7 @@ Source: <https://github.com/solaire-astora/ClashSpacePro>
   and `TOGGLE_CLASH` start, stop or toggle the VPN, for example over adb:
 
   ```bash
-  adb shell am start -a io.github.solaire_astora.clashspacepro.alpha.action.TOGGLE_CLASH
+  adb shell am start -a io.github.solaire_astora.clashspacepro.action.TOGGLE_CLASH
   ```
 
 - **Proxy groups** ("代理组" in the main window, its own window): mode switch (rule /
@@ -106,7 +106,7 @@ is denied. Import and start/stop results are also shown in the windows themselve
 | --- | --- | --- |
 | `spatial` | new | The app: Spatial UI (Compose) windows, `MainApplication`, `MainActivity`. Spacing, text tones, cards and notices shared by all windows are in `spatial/.../spatial/ui/Design.kt` |
 | `client` | from ClashMetaForAndroid `app` | UI-side IPC client: `Remote`, `StatusClient`, `withClash` / `withProfile`, `startClashService` |
-| `core` | ClashMetaForAndroid | mihomo core (Go, submodule `core/src/foss/golang/clash`) + JNI bridge |
+| `core` | ClashMetaForAndroid | mihomo core (Go, submodule `core/src/foss/golang/clash`, prebuilt into `libclash.so`, see Build) + JNI bridge |
 | `service` | ClashMetaForAndroid | `ClashService` / `TunService` (VpnService), profiles, runs in `:background` |
 | `common`, `hideapi` | ClashMetaForAndroid | shared utilities |
 
@@ -124,33 +124,65 @@ notes):
   the running notification has a "停止" button that sends that same stop command to the
   service. PICO's notification center shows it (the Dock offers no other place for a
   switch).
+- `core/build.gradle.kts`, `core/src/main/cpp/CMakeLists.txt`: no Go or git during the
+  build; the bridge links the prebuilt `libclash.so` (see Build).
 
 The mihomo core is a git submodule (MetaCubeX/mihomo, branch Alpha); update it with
-`git -C core/src/foss/golang/clash fetch` and check out the wanted commit.
+`git -C core/src/foss/golang/clash fetch`, check out the wanted commit, then run
+`core/build-libclash.sh`.
 
 ## Build
 
-Requirements: JDK 21, Android SDK with platform 35 (the NDK version pinned in
-`build.gradle.kts` is installed by AGP on first build), Go, network access to
-`artifact.bytedance.com` (PICO Spatial SDK) and GitHub (geo data files).
+Requirements: JDK 17 or later, Android SDK with platform 35 (NDK 27.2.12479018, pinned in
+`build.gradle.kts`, is installed by AGP on first build), network access to Google Maven,
+Maven Central and `artifact.bytedance.com` (PICO Spatial SDK). Gradle 8.13, AGP 8.13.2.
 
 ```bash
-# Full (non-shallow) submodule checkout: core/src/main/cpp/CMakeLists.txt derives the
-# version string from the remote branch containing the pinned mihomo commit.
-git submodule update --init
-export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-./gradlew :spatial:assembleAlphaDebug
+./gradlew assembleRelease   # or :spatial:assembleDebug
 ```
 
-Output: `spatial/build/outputs/apk/alpha/debug/`. Only `arm64-v8a` is built; minSdk is 35
-(Spatial SDK requirement), so the APK installs on PICO OS 6 devices only.
+Output: `spatial/build/outputs/apk/release/ClashSpacePro-<version>-release.apk`, signed with
+`release.keystore` when `signing.properties` exists, else with the debug key. Application
+ID `io.github.solaire_astora.clashspacepro`, no build flavors. Only `arm64-v8a` is built;
+minSdk is 35 (Spatial SDK requirement), so the APK installs on PICO OS 6 devices only.
 
-Flavors: `alpha` (application ID suffix `.alpha`) and `meta` (`.meta`).
+The build runs Gradle and the NDK only. Everything else it needs is in the repository:
 
-Go 1.23 and later use pidfd, which Android's seccomp policy can reject with a crash. When
-building with such a Go, apply `patches/go/disable_pidfd_on_android.patch` to `$(go env
-GOROOT)` first (`patch -p1`), as ClashMetaForAndroid's release builds do. Go 1.21 and 1.22
-do not need it.
+- **Go core**: `core/build-libclash.sh` builds mihomo and `core/src/main/golang` into
+  `core/src/main/jniLibs/arm64-v8a/libclash.so` (packaged as is) and writes
+  `core/src/main/cpp/libclash.h` and `version.h` (the core version shown under 关于); the
+  Gradle build only compiles the JNI bridge against them. After changing anything under
+  `core/src/main/golang` or `core/src/foss/golang` (the mihomo submodule included), run
+  it and commit its three outputs with the change. It needs Go, the submodule
+  (`git submodule update --init`) and NDK 27.2.12479018; debug and release builds use the
+  same library (built without the `debug` tag). Go 1.23 and later use pidfd, which
+  Android's seccomp policy can reject with a crash: with such a Go, apply
+  `patches/go/disable_pidfd_on_android.patch` to `$(go env GOROOT)` first (`patch -p1`), as
+  ClashMetaForAndroid's release builds do; the script refuses an unpatched Go 1.23+.
+- **Geo data** (`spatial/src/main/assets`: geoip, geosite, ASN, BundleMRS from
+  MetaCubeX/meta-rules-dat): refresh with `./gradlew :spatial:updateGeoFiles` and commit.
+- **kaidl** (not on Maven Central): `third_party/maven`, see its README.
+
+## Publishing on PICO Vibe Lab
+
+Vibe Lab (https://developer-cn.picoxr.com/vibelab/myapp) takes a GitHub repository and a
+full commit id and builds the APK itself; pick 技术栈 "Android Spatial". Its packager
+requirements ("Android Spatial 与 Unity 应用的提交要求") and how this project meets them:
+
+| Requirement | Here |
+| --- | --- |
+| One application module, `./gradlew assembleRelease` gives exactly one release APK | `spatial` only, no flavors |
+| Gradle wrapper 8.13, AGP 8.13.x | 8.13, 8.13.2 |
+| compileSdk / targetSdk 35 or 36, minSdk at most 35 | 35 / 35 / 35 |
+| Built with JDK 17: Java and Kotlin targets at most 17 | 17 (root `build.gradle.kts`) |
+| NDK unset or 27.2.12479018, CMake 3.22.1 | 27.2.12479018, AGP default CMake |
+| Public Maven repositories only, no `mavenLocal()` | Google, Maven Central, Volcengine, `third_party/maven` |
+| No other tools (Go, Node, ...) during the build | Go core prebuilt, geo data committed |
+| No release signing needed in the build, no keystore or `local.properties` in the repo | falls back to the debug key; both ignored by `.gitignore` |
+
+`libclash.so` is about 74 MB: GitHub warns about files over 50 MB and rejects files over
+100 MB. Vibe Lab builds only what is committed at the given commit; it is not known whether
+it checks out submodules, and the build does not need them.
 
 ## Spatial SDK baseline
 

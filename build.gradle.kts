@@ -1,14 +1,18 @@
 @file:Suppress("UNUSED_VARIABLE")
 
 import com.android.build.gradle.BaseExtension
-import java.net.URL
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 import java.util.*
+
+// Build requirements of the PICO Vibe Lab cloud packager (see README.md, "Vibe Lab"):
+// public Maven repositories only, JDK 17 targets, NDK 27.2, a single release APK, and no
+// tools other than Gradle during the build (the Go core is prebuilt, see core/prebuilt.sh).
 
 buildscript {
     repositories {
         mavenCentral()
         google()
-        maven("https://raw.githubusercontent.com/MetaCubeX/maven-backup/main/releases")
     }
     dependencies {
         classpath(libs.build.android)
@@ -16,15 +20,22 @@ buildscript {
         classpath(libs.build.kotlin.serialization)
         classpath(libs.build.kotlin.compose)
         classpath(libs.build.ksp)
-        classpath(libs.build.golang)
     }
 }
 
 subprojects {
     repositories {
+        // kaidl is not published to Maven Central; its artifacts are kept in this repository.
+        exclusiveContent {
+            forRepository {
+                maven(rootProject.file("third_party/maven"))
+            }
+            filter {
+                includeGroup("com.github.kr328.kaidl")
+            }
+        }
         mavenCentral()
         google()
-        maven("https://raw.githubusercontent.com/MetaCubeX/maven-backup/main/releases")
         // Public PICO Spatial SDK repository (see PICO Spatial SDK docs: 项目结构与依赖配置)
         maven("https://artifact.bytedance.com/repository/Volcengine") {
             content {
@@ -90,7 +101,8 @@ subprojects {
             }
         }
 
-        ndkVersion = "29.0.14206865"
+        // The NDK version Vibe Lab recommends; core/prebuilt.sh builds the Go core with it too.
+        ndkVersion = "27.2.12479018"
 
         compileSdkVersion(defaultConfig.targetSdk!!)
 
@@ -99,60 +111,6 @@ subprojects {
                 resources {
                     excludes.add("DebugProbesKt.bin")
                 }
-            }
-        }
-
-        productFlavors {
-            flavorDimensions("feature")
-
-            val removeSuffix = (queryConfigProperty("remove.suffix") as? String)?.toBoolean() == true
-
-            create("alpha") {
-                isDefault = true
-                dimension = flavorDimensionList[0]
-                if (!removeSuffix) {
-                    versionNameSuffix = ".Alpha"
-                }
-
-
-                buildConfigField("boolean", "PREMIUM", "Boolean.parseBoolean(\"false\")")
-
-                if (isApp) {
-                    resValue("string", "launch_name", "@string/launch_name_alpha")
-                    resValue("string", "application_name", "@string/application_name_alpha")
-                }
-
-                if (isApp && !removeSuffix) {
-                    applicationIdSuffix = ".alpha"
-                }
-            }
-
-            create("meta") {
-
-                dimension = flavorDimensionList[0]
-                if (!removeSuffix) {
-                    versionNameSuffix = ".Meta"
-                }
-
-                buildConfigField("boolean", "PREMIUM", "Boolean.parseBoolean(\"false\")")
-
-                if (isApp) {
-                    resValue("string", "launch_name", "@string/launch_name_meta")
-                    resValue("string", "application_name", "@string/application_name_meta")
-                }
-
-                if (isApp && !removeSuffix) {
-                    applicationIdSuffix = ".meta"
-                }
-            }
-        }
-
-        sourceSets {
-            getByName("meta") {
-                java.srcDirs("src/foss/java")
-            }
-            getByName("alpha") {
-                java.srcDirs("src/foss/java")
             }
         }
 
@@ -176,6 +134,8 @@ subprojects {
             named("release") {
                 isMinifyEnabled = isApp
                 isShrinkResources = isApp
+                // Vibe Lab signs the APK itself: without signing.properties the release build
+                // falls back to the debug key, so it still builds there.
                 signingConfig = signingConfigs.findByName("release") ?: signingConfigs["debug"]
                 proguardFiles(
                     getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -187,25 +147,24 @@ subprojects {
             }
         }
 
+        // The Vibe Lab cloud builds with JDK 17: Java and Kotlin targets must not exceed 17.
         compileOptions {
-            sourceCompatibility = JavaVersion.VERSION_21
-            targetCompatibility = JavaVersion.VERSION_21
+            sourceCompatibility = JavaVersion.VERSION_17
+            targetCompatibility = JavaVersion.VERSION_17
+        }
+    }
+
+    tasks.withType<KotlinJvmCompile>().configureEach {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_17)
         }
     }
 }
 
 task("clean", type = Delete::class) {
-    delete(rootProject.buildDir)
+    delete(rootProject.layout.buildDirectory)
 }
 
 tasks.wrapper {
-    distributionType = Wrapper.DistributionType.ALL
-
-    doLast {
-        val sha256 = URL("$distributionUrl.sha256").openStream()
-            .use { it.reader().readText().trim() }
-
-        file("gradle/wrapper/gradle-wrapper.properties")
-            .appendText("distributionSha256Sum=$sha256")
-    }
+    distributionType = Wrapper.DistributionType.BIN
 }

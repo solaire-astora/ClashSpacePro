@@ -11,7 +11,6 @@ include(":hideapi")
 
 pluginManagement {
     repositories {
-        mavenLocal()
         mavenCentral()
         gradlePluginPortal()
     }
