@@ -36,20 +36,23 @@ import com.github.kr328.clash.spatial.proxies.PROXIES_ID
 import com.github.kr328.clash.spatial.profiles.rememberProfileList
 import com.github.kr328.clash.spatial.qrCodeRequest
 import com.github.kr328.clash.spatial.rememberClashControl
+import com.github.kr328.clash.spatial.rememberMainWindowSwap
 import com.github.kr328.clash.spatial.settings.SETTINGS_ID
 import com.github.kr328.clash.spatial.statusText
-import com.github.kr328.clash.spatial.toggle.TOGGLE_CARD_ID
 import com.pico.spatial.ui.design.Button
+import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Switch
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.VerticalDivider
+import com.pico.spatial.ui.design.icons.PicoIcons
+import com.pico.spatial.ui.design.icons.outlined.Collapse
 import com.pico.spatial.ui.platform.containers.openWindowContainer
 import kotlinx.coroutines.launch
 
 /**
  * Main window. Left: start/stop Clash, running state, selected profile, traffic while
- * running, QR import and the toggle card. Right: the profile list.
+ * running, QR import, collapse into the toggle card. Right: the profile list.
  */
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier) {
@@ -57,6 +60,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     val control = rememberClashControl()
     val status = control.status
     val scope = rememberCoroutineScope()
+    val collapse = rememberMainWindowSwap(running = status.running)
     val profiles = rememberProfileList(
         onActiveChanged = { scope.launch { control.refreshActiveProfile() } }
     )
@@ -159,9 +163,12 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                     }
                 }
 
-                // With a tag the window is reused: opening it again brings the existing one to the front.
-                Button(onClick = { context.openWindowContainer(TOGGLE_CARD_ID, TOGGLE_CARD_ID) }) {
-                    Text(text = stringResource(R.string.open_toggle_card))
+                // Shows the toggle card and hides this window (see WindowSwap.kt).
+                Button(
+                    onClick = collapse,
+                    leadingIcon = { Icon(imageVector = PicoIcons.Outlined.Collapse, contentDescription = null) },
+                ) {
+                    Text(text = stringResource(R.string.collapse_to_card))
                 }
             }
 

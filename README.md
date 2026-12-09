@@ -13,9 +13,14 @@ GPL-3.0). This repository starts its own history and has no git link to that pro
   proxy reloads it at once), re-download a subscription with the update button, delete
   with confirmation. A profile being imported shows its download/verify step; failed
   imports are removed instead of being left half-created.
-- **Toggle card**: a small window opened from the main window ("打开开关卡片"), standing
-  in for the quick-settings tile that PICO OS does not offer. Keep it open: see
-  [closing windows](#closing-windows-stops-the-vpn).
+- **Toggle card**: the collapsed form of the main window, standing in for the
+  quick-settings tile that PICO OS does not offer: name, state, switch, traffic and profile,
+  360×200 dp. "收起为小卡片" in the main window shows the card and hides the main window;
+  the card's expand button does the reverse. Only one of the two shows at a time: the main
+  window hides the card whenever it comes up (launcher icon, VPN notification, expand).
+  When the VPN starts, the card opens right of the main window. See
+  [closing windows](#closing-windows-stops-the-vpn) for why the hidden one stays open.
+  Design: `docs/design/compact-main-window.md`.
 - **QR import**: "扫码导入" in the main window scans a subscription URL or a
   `clash://install-config?url=...` link with the headset camera and makes it the active
   profile. The camera has no optical zoom; zooming (up to 5×) crops the centre of the
@@ -56,8 +61,16 @@ not offered.
 ### Closing windows stops the VPN
 
 When the app's last window is closed with its close button, PICO OS force-stops the whole
-package, the VPN service included. To keep the VPN running, either minimize the window, or
-leave the toggle card open and close only the main window.
+package, the VPN service included. A hidden (minimized) window still counts as open. So
+while the VPN runs the app keeps both the main window and the toggle card, one of them
+hidden, and closing the visible one leaves the VPN running; the launcher icon or the VPN
+notification brings the main window back. If the card was closed, it is reopened hidden the
+next time the main window shows. Closing a window while it is the only one still stops
+everything (for example before the VPN was ever started).
+
+The Dock lists the app as running while any of its windows exists, hidden ones included,
+and tapping its icon shows the hidden window. So while the VPN is off, closing the visible
+window also closes the hidden one, and the app leaves the Dock.
 
 ### Notifications
 
@@ -125,6 +138,20 @@ Verified on a Swan (PICO OS 6.3.0, Android 16):
   the window is unfocused.
 - **Closing the last window force-stops the package** (`forceStopPackage`), killing both
   processes. Minimizing, or closing the main window while the toggle card is open, does not.
+  The close button (drawn by `com.picoxr.worldspace`) calls the `spatial_container` service's
+  `closeSpatialContainerById(id, killProcessIfLast = true)`; in `pico-ext-services` the
+  package is killed only when it has exactly one container whose lifecycle state is below
+  DESTROYING (4), so a hidden container (BACKGROUND, 3) keeps it alive. Verified by replaying
+  that call over adb (`service call spatial_container 1 i32 <id> i32 1`) with the other
+  window hidden: both processes and `tun0` stayed up. The manifest flag
+  `pxr.spatial.process_keep_alive` that would skip the kill is honoured for system apps only.
+- **Hiding a window**: the SDK's `minimizeWindowContainer` / `restoreWindowContainer`
+  (6.3.4) throw "There is no stage open" outside Full Space, so the main window and card are
+  hidden with `Activity.moveTaskToBack(true)` (the container goes to BACKGROUND, reason
+  `changeTaskVisibility`, no system animation) and shown again by starting their activity:
+  `openWindowContainer` with the card's tag, or the launcher intent for the main window.
+  The launcher intent, like the VPN notification's, brings back a hidden main window instead
+  of opening a second one, and opens a new one if it was closed.
 - **Broadcasts can be held indefinitely**: both our processes, the UI one and the
   `:background` one with the foreground service, were seen "not runnable because
   INFINITE_DEFER" in `dumpsys activity broadcasts` (reason `mBroadcastConsumerDeferApply`;
@@ -176,7 +203,15 @@ With adb root on a Swan:
   the display's top-left 236×208 px, which a systemui window takes. Each window
   container is an Android window at the display origin (the main window is 1920×1280 for
   960×640 dp); dialogs are separate windows, centred in it. Read the frames with
-  `dumpsys window windows`.
+  `dumpsys window windows`. Taps reach only the focused window; to focus the main window,
+  send it the launcher intent (`am start -a android.intent.action.MAIN -c
+  android.intent.category.LAUNCHER -n <applicationId>/com.github.kr328.clash.MainActivity`).
+  `uiautomator dump` lists the focused window's Compose nodes with their bounds.
+- **Window buttons**: the system close and minimize buttons are not Android windows. Their
+  effect can be replayed as root: `service call spatial_container 1 i32 <id> i32 1` closes
+  container `<id>` like the close button (with `killProcessIfLast`), `service call
+  spatial_container 9 i32 <id> i32 0` hides it (`1` shows it again). Container ids and
+  states are in `logcat` (`ContainerManager_STATE`).
 - **Typing**: focusing a text field opens the system keyboard, a window at the display
   origin ([0,0][1488,864] on one device) that takes the taps there while it is shown. Type
   with `input text`, delete with `input keyevent KEYCODE_DEL`; `KEYCODE_ENTER` runs the

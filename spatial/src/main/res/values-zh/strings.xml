@@ -16,7 +16,8 @@
     <string name="no_profile_selected">请先导入配置</string>
     <string name="clash_started">Clash 已启动</string>
     <string name="clash_stopped">Clash 已停止</string>
-    <string name="open_toggle_card">打开开关卡片</string>
+    <string name="collapse_to_card">收起为小卡片</string>
+    <string name="expand_main_window">展开主窗口</string>
     <string name="scan_qr_import">扫码导入</string>
     <string name="qr_not_subscription">二维码内容不是订阅链接</string>
     <string name="qr_no_camera_permission">没有相机权限</string>

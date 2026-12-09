@@ -10,6 +10,7 @@ import com.github.kr328.clash.spatial.toggle.TOGGLE_CARD_ID
 import com.github.kr328.clash.spatial.toggle.ToggleCard
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.foundation.dsl.DefaultWindowContainer
+import com.pico.spatial.ui.foundation.dsl.Placement
 import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
 import com.pico.spatial.ui.foundation.dsl.WindowContainer
 import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
@@ -25,13 +26,21 @@ fun mainApp(scope: SpatialAppScope) =
         }
 
         // 360x200 dp is just above the 320x180 dp minimum window size in the PICO design guide.
+        // A new card goes right of the main window, 56 dp away (the design guide's default
+        // gap); without an anchor PICO OS put it about there anyway. A card that exists keeps
+        // the place the user moved it to.
         WindowContainer(
             TOGGLE_CARD_ID,
             defaultSize = WindowContainerSize(width = 360.dp, height = 200.dp),
             defaultCaptionBarType = CaptionBarType.AutomaticHide,
+            placement = {
+                containers.firstOrNull { it.id == MAIN_ID }
+                    ?.let { Placement.right(it) }
+                    ?: Placement.none()
+            },
         ) {
             PicoTheme {
-                ToggleCard()
+                ToggleCard(startHidden = bundle?.getBoolean(EXTRA_START_HIDDEN) == true)
             }
         }
 

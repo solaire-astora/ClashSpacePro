@@ -31,4 +31,22 @@ class StatusClient(private val context: Context) {
             null
         }
     }
+
+    /** Whether Clash runs (a profile is loaded); null when the status provider cannot be asked. */
+    fun queryRunning(): Boolean? {
+        return try {
+            val result = context.contentResolver.call(
+                uri,
+                StatusProvider.METHOD_CURRENT_PROFILE,
+                null,
+                null
+            )
+
+            result?.getString("name") != null
+        } catch (e: Exception) {
+            Log.w("Query running state: $e", e)
+
+            null
+        }
+    }
 }

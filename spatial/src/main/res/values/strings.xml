@@ -21,7 +21,8 @@
     <string name="no_profile_selected">Import a profile first</string>
     <string name="clash_started">Clash started</string>
     <string name="clash_stopped">Clash stopped</string>
-    <string name="open_toggle_card">Open toggle card</string>
+    <string name="collapse_to_card">Collapse to card</string>
+    <string name="expand_main_window">Expand to the main window</string>
     <string name="scan_qr_import">Scan QR code</string>
     <string name="qr_not_subscription">The QR code is not a subscription link</string>
     <string name="qr_no_camera_permission">Camera permission was not granted</string>
