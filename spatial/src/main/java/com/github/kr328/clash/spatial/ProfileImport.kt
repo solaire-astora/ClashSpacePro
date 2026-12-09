@@ -16,7 +16,7 @@ import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
-/** A profile import requested by an install-config link. */
+/** A profile import: from an install-config link, a QR code or a link the user entered. */
 data class ImportRequest(
     val url: String,
     val name: String,
@@ -43,24 +43,26 @@ fun installConfigRequest(uri: Uri, defaultName: String): ImportRequest? {
 }
 
 /**
- * Import request for scanned QR text: an install-config link, or (as in the phone app)
- * a plain http(s) subscription URL. Returns null for anything else.
+ * Import request for a subscription given as text (scanned from a QR code, typed or pasted):
+ * an install-config link, or (as in the phone app) a plain http(s) subscription URL with a
+ * host. Returns null for anything else.
  */
-fun qrCodeRequest(text: String, defaultName: String): ImportRequest? {
+fun subscriptionRequest(text: String, defaultName: String): ImportRequest? {
     val content = text.trim()
     val uri = Uri.parse(content)
 
     installConfigRequest(uri, defaultName)?.let { return it }
 
-    return when (uri.scheme?.lowercase(Locale.ROOT)) {
-        "http", "https" -> ImportRequest(
-            url = content,
-            name = uri.host ?: defaultName,
-            type = Profile.Type.Url,
-            updateIntervalMinutes = 0L,
-        )
-        else -> null
-    }
+    val scheme = uri.scheme?.lowercase(Locale.ROOT)
+    val host = uri.host
+    if ((scheme != "http" && scheme != "https") || host.isNullOrEmpty()) return null
+
+    return ImportRequest(
+        url = content,
+        name = host,
+        type = Profile.Type.Url,
+        updateIntervalMinutes = 0L,
+    )
 }
 
 sealed interface ImportState {

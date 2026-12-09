@@ -37,7 +37,6 @@ import com.github.kr328.clash.spatial.describe
 import com.github.kr328.clash.spatial.profiles.ProfileList
 import com.github.kr328.clash.spatial.profiles.rememberProfileList
 import com.github.kr328.clash.spatial.proxies.PROXIES_ID
-import com.github.kr328.clash.spatial.qrCodeRequest
 import com.github.kr328.clash.spatial.rememberClashControl
 import com.github.kr328.clash.spatial.rememberMainWindowSwap
 import com.github.kr328.clash.spatial.scan.ScanQrCode
@@ -45,6 +44,7 @@ import com.github.kr328.clash.spatial.scan.ScanResult
 import com.github.kr328.clash.spatial.settings.SETTINGS_ID
 import com.github.kr328.clash.spatial.stateColor
 import com.github.kr328.clash.spatial.stateText
+import com.github.kr328.clash.spatial.subscriptionRequest
 import com.github.kr328.clash.spatial.ui.Card
 import com.github.kr328.clash.spatial.ui.Dimens
 import com.github.kr328.clash.spatial.ui.InfoLine
@@ -102,7 +102,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     val qrScanner = rememberLauncherForActivityResult(ScanQrCode()) { result ->
         scanMessage = when (result) {
             is ScanResult.Success -> {
-                val request = qrCodeRequest(result.text, context.getString(R.string.new_profile))
+                val request = subscriptionRequest(result.text, context.getString(R.string.new_profile))
                 if (request != null) {
                     ProfileImports.start(request)
                     null

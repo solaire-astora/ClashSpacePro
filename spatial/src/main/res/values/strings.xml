@@ -29,7 +29,7 @@
     <string name="qr_scan_failed">QR scan failed: %s</string>
     <string name="profiles_title">Profiles</string>
     <string name="profiles_empty_title">No profiles yet</string>
-    <string name="profiles_empty">Scan the QR code of a subscription link to import a profile.</string>
+    <string name="profiles_empty">Import a subscription from its link, or scan its QR code.</string>
     <string name="profile_selected">Selected</string>
     <string name="profile_pending">Import not finished</string>
     <string name="profile_type_file">Local file</string>
@@ -131,4 +131,14 @@
     <string name="value_none" translatable="false">—</string>
     <string name="profile_in_use">In use</string>
     <string name="start_proxy">Start proxy</string>
+    <string name="link_import">Import from link</string>
+    <string name="link_import_title">Import a subscription</string>
+    <string name="link_import_url_label">Subscription link</string>
+    <string name="link_import_name_label">Name (optional)</string>
+    <string name="link_import_name_hint">Defaults to the link\'s host</string>
+    <string name="link_import_paste">Paste</string>
+    <string name="link_import_confirm">Import</string>
+    <string name="link_import_hint">An http(s) subscription link or a clash://install-config link. The profile is downloaded and selected.</string>
+    <string name="link_import_invalid">Enter a link that starts with http://, https:// or clash://install-config</string>
+    <string name="link_import_clipboard_empty">The clipboard has no text</string>
 </resources>

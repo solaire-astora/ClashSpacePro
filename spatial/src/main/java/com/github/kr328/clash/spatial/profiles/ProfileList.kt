@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +70,7 @@ import com.pico.spatial.ui.design.icons.outlined.CheckCircle
 import com.pico.spatial.ui.design.icons.outlined.DashedCircle
 import com.pico.spatial.ui.design.icons.outlined.Delete
 import com.pico.spatial.ui.design.icons.outlined.Download
+import com.pico.spatial.ui.design.icons.outlined.Link
 import com.pico.spatial.ui.design.icons.outlined.ScanCode
 import com.pico.spatial.ui.design.windows.AlertDialog
 import kotlinx.coroutines.CancellationException
@@ -229,8 +231,8 @@ fun rememberProfileList(onActiveChanged: () -> Unit): ProfileListState {
 }
 
 /**
- * The profile pane of the main window: header with QR import, feedback, then one card per
- * profile. Tap a card to select the profile; update and delete are on the card.
+ * The profile pane of the main window: header with link and QR import, feedback, then one
+ * card per profile. Tap a card to select the profile; update and delete are on the card.
  */
 @Composable
 fun ProfileList(
@@ -242,6 +244,7 @@ fun ProfileList(
     messages: List<Message> = emptyList(),
 ) {
     var deleting by remember { mutableStateOf<Profile?>(null) }
+    var importingLink by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val importState by ProfileImports.state.collectAsState()
     val importing = importState as? ImportState.Running
@@ -251,7 +254,15 @@ fun ProfileList(
             title = stringResource(R.string.profiles_title),
             actions = {
                 Button(
+                    onClick = { importingLink = true },
+                    colors = neutralButtonColors(),
+                    leadingIcon = { Icon(imageVector = PicoIcons.Outlined.Link, contentDescription = null) },
+                ) {
+                    Text(text = stringResource(R.string.link_import))
+                }
+                Button(
                     onClick = onScan,
+                    colors = neutralButtonColors(),
                     leadingIcon = { Icon(imageVector = PicoIcons.Outlined.ScanCode, contentDescription = null) },
                 ) {
                     Text(text = stringResource(R.string.scan_qr_import))
@@ -304,6 +315,16 @@ fun ProfileList(
 
             ScrollIndicator(listState, modifier = Modifier.align(Alignment.CenterEnd))
         }
+    }
+
+    if (importingLink) {
+        LinkImportSheet(
+            onImport = { request ->
+                importingLink = false
+                ProfileImports.start(request)
+            },
+            onDismiss = { importingLink = false },
+        )
     }
 
     deleting?.let { profile ->

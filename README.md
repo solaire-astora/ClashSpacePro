@@ -24,6 +24,12 @@ GPL-3.0). This repository starts its own history and has no git link to that pro
   When the VPN starts, the card opens right of the main window. See
   [closing windows](#closing-windows-stops-the-vpn) for why the hidden one stays open.
   Design: `docs/design/compact-main-window.md`.
+- **Subscription link**: "链接导入" in the profile list header opens a sheet: paste (the
+  "粘贴" button reads a link copied elsewhere, such as in the browser) or type an http(s)
+  subscription URL or a `clash://install-config?url=...` link, optionally name it (default:
+  the link's host, or its `name` parameter), and import. The profile is downloaded,
+  validated and selected; progress and errors show above the list, and a failed import
+  leaves no profile behind.
 - **QR import**: "扫码导入" in the main window scans a subscription URL or a
   `clash://install-config?url=...` link with the headset camera and makes it the active
   profile. The camera has no optical zoom; zooming (up to 5×) crops the centre of the
@@ -223,7 +229,21 @@ With adb root on a Swan:
 - **Typing**: focusing a text field opens the system keyboard, a window at the display
   origin ([0,0][1488,864] on one device) that takes the taps there while it is shown. Type
   with `input text`, delete with `input keyevent KEYCODE_DEL`; `KEYCODE_ENTER` runs the
-  settings search action, which closes the keyboard.
+  field's keyboard action (search in settings, import in the link sheet). `input
+  keycombination KEYCODE_CTRL_LEFT KEYCODE_A` / `KEYCODE_C` select and copy in a focused
+  field; there is no shell clipboard command. `KEYCODE_BACK` hides the keyboard and keeps
+  a sheet open.
+- **Clipboard**: the screenshot command above puts every capture on the clipboard as an
+  image, replacing whatever was copied. To test pasting, copy, paste, then take the
+  screenshot.
+- **Sheets and dialogs**: a sheet is its own window centred on its parent (the link sheet
+  was [480,211][1440,1068] in the 1920×1280 main window), and `uiautomator dump` does not
+  see inside it; tap by position. Alert dialogs (delete) are visible to `uiautomator dump`.
+- **Serving a test profile**: `python3 -m http.server 18080 --bind 127.0.0.1` on the Mac and
+  `adb reverse tcp:18080 tcp:18080` make `http://127.0.0.1:18080/<file>` reachable from
+  the core. mihomo rejects a profile without any proxy (`profile does not contain proxies
+  or proxy-providers`), so give it at least a dummy one. An import selects the new
+  profile: select the previous one again and delete the test profile afterwards.
 
 ## License
 
