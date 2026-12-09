@@ -9,12 +9,18 @@ GPL-3.0). This repository starts its own history and has no git link to that pro
 
 - **Main window**: start/stop switch (asks for VPN permission the first time), running
   state, active profile, traffic.
+- **Profile list** (right half of the main window): tap a profile to select it (a running
+  proxy reloads it at once), re-download a subscription with the update button, delete
+  with confirmation. A profile being imported shows its download/verify step; failed
+  imports are removed instead of being left half-created.
 - **Toggle card**: a small window opened from the main window ("打开开关卡片"), standing
   in for the quick-settings tile that PICO OS does not offer. Keep it open: see
   [closing windows](#closing-windows-stops-the-vpn).
 - **QR import**: "扫码导入" in the main window scans a subscription URL or a
   `clash://install-config?url=...` link with the headset camera and makes it the active
-  profile.
+  profile. The camera has no optical zoom; zooming (up to 5×) crops the centre of the
+  frame and scales it up, for the preview and recognition alike. Zoom with a one-hand
+  pinch-and-drag up/down or a scroll; the last zoom is kept.
 - **Link import**: opening `clash://install-config?url=<url>&name=<name>` (or
   `clashmeta://`) imports the profile and opens the main window.
 - **External control**: the actions `<applicationId>.action.START_CLASH`, `STOP_CLASH`
@@ -24,7 +30,7 @@ GPL-3.0). This repository starts its own history and has no git link to that pro
   adb shell am start -a io.github.solaire_astora.clashspacepro.alpha.action.TOGGLE_CLASH
   ```
 
-Not yet available: profile list and switching, proxy groups, settings.
+Not yet available: proxy groups, settings, editing a profile's name, URL or update interval.
 
 ## Using it on PICO OS
 
@@ -105,9 +111,34 @@ Verified on a Swan (PICO OS 6.3.0, Android 16):
 - Apps are frozen a few seconds after their last window is hidden.
 - Toasts are dropped while notification permission is denied.
 - CameraX gets the passthrough camera image in a plain Android activity, so QR scanning
-  uses the phone-style scanner (quickie: CameraX + bundled ML Kit), not SpatialML.
+  uses CameraX + bundled ML Kit (`QrScannerActivity`), not SpatialML. The camera is
+  EXTERNAL level with fixed focus and no zoom, mounted at 90° (upright image is portrait).
+  Next to a preview stream CameraX caps analysis at 1080p: 4:3 falls back to 1280x960,
+  16:9 gives 1920x1080 (used), 1.5x the pixels per degree of the 1280x720 the quickie
+  library analysed. ML Kit keeps up at ~30 frames/s.
+
+- Profile switching while running works through the `ACTION_PROFILE_CHANGED` broadcast inside
+  the `:background` process (delivered at once, unlike broadcasts to the UI process).
+  Updating a subscription does not use the phone app's alarm → `ProfileWorker` path; the
+  window calls `patch` + `commit` directly so the result and errors show up in it.
 
 Still to verify: boot auto-start.
+
+## Testing on a device
+
+With adb root on a Swan:
+
+- **Keep the display on without wearing the headset**: `setprop persist.pvr.sleep_by_static 0`,
+  `setprop persist.psensor.sleep.delay -1`, `setprop persist.psensor.screenoff.delay 65535`
+  (defaults seen on one device: `1`, `-1`, unset), then `input keyevent KEYCODE_WAKEUP` if it
+  is already asleep.
+- **Screenshot**: `am startservice -p com.picoxr.systemui -a systemui.intent.action.SCREEN_CAPTURE
+  --ei type 0 --es from adb` saves the user's view to `/sdcard/DCIM/Screenshots/`. It is ignored
+  while the display is asleep, and windows outside the field of view are not in it.
+- **Tapping**: `input tap x y` reaches app windows in their own pixel coordinates. Each window
+  container is an Android window at the display origin (the main window is 1920×1280 for
+  960×640 dp); dialogs are separate windows, centred in it. Read the frames with
+  `dumpsys window windows`.
 
 ## License
 

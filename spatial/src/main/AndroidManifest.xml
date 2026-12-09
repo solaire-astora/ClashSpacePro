@@ -13,6 +13,11 @@
         tools:ignore="QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false" />
 
     <application
         android:name=".MainApplication"
@@ -64,6 +69,12 @@
                 android:name="pico.spatial.windowcontainer.materialbackground"
                 android:value="1" />
         </activity>
+
+        <!-- QR scanner: a plain activity, shown in the window container of the activity that starts it. -->
+        <activity
+            android:name=".spatial.scan.QrScannerActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
         <!-- Headless: profile import links and start/stop/toggle intents (same contract as upstream). -->
         <activity

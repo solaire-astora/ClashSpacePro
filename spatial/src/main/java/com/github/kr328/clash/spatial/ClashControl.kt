@@ -159,8 +159,13 @@ fun rememberClashControl(): ClashControl {
         )
     }
 
-    LaunchedEffect(Unit) {
-        control.refreshActiveProfile()
+    // The selected profile changes from other windows too (profile list, link import), and
+    // the broadcasts announcing it may be held by PICO OS, so it is re-read every 2 s.
+    LaunchedEffect(control) {
+        while (isActive) {
+            control.refreshActiveProfile()
+            delay(2000)
+        }
     }
 
     // PICO OS 6.3 can hold broadcasts to a foreground app indefinitely (seen on a Swan:

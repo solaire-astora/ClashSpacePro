@@ -3,14 +3,17 @@ package com.github.kr328.clash.spatial
 import android.net.Uri
 import com.github.kr328.clash.common.Global
 import com.github.kr328.clash.common.log.Log
+import com.github.kr328.clash.core.model.FetchStatus
 import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.util.withProfile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Locale
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /** A profile import requested by an install-config link. */
@@ -62,7 +65,15 @@ fun qrCodeRequest(text: String, defaultName: String): ImportRequest? {
 
 sealed interface ImportState {
     data object Idle : ImportState
-    data class Running(val name: String) : ImportState
+    /**
+     * [uuid] is set once the profile exists (it shows in the profile list as pending from then
+     * on); [progress] is the core's last download/verify step.
+     */
+    data class Running(
+        val name: String,
+        val uuid: UUID? = null,
+        val progress: FetchStatus? = null,
+    ) : ImportState
     data class Succeeded(val name: String) : ImportState
     data class Failed(val name: String, val reason: String) : ImportState
 }
@@ -87,7 +98,13 @@ object ProfileImports {
 
         Global.launch {
             current.value = try {
-                importProfile(request)
+                importProfile(
+                    request,
+                    onCreated = { uuid -> current.update { (it as? ImportState.Running)?.copy(uuid = uuid) ?: it } },
+                    onProgress = { status ->
+                        current.update { (it as? ImportState.Running)?.copy(progress = status) ?: it }
+                    },
+                )
                 Log.i("Imported profile ${request.name}")
                 ImportState.Succeeded(request.name)
             } catch (e: CancellationException) {
@@ -104,7 +121,11 @@ object ProfileImports {
  * Creates the profile, downloads and validates it (commit), and selects it.
  * There is no profile editor page yet, so nothing waits for user confirmation.
  */
-private suspend fun importProfile(request: ImportRequest) {
+private suspend fun importProfile(
+    request: ImportRequest,
+    onCreated: (UUID) -> Unit,
+    onProgress: (FetchStatus) -> Unit,
+) {
     // Same lower bound as the phone app: automatic updates no more often than every 15 minutes.
     val interval = if (request.updateIntervalMinutes > 0) {
         TimeUnit.MINUTES.toMillis(request.updateIntervalMinutes.coerceAtLeast(15L))
@@ -114,8 +135,16 @@ private suspend fun importProfile(request: ImportRequest) {
 
     withProfile {
         val uuid = create(request.type, request.name)
-        patch(uuid, request.name, request.url, interval, null)
-        commit(uuid)
+        onCreated(uuid)
+        try {
+            patch(uuid, request.name, request.url, interval, null)
+            // Called on a binder thread; the state flow takes it from there.
+            commit(uuid) { onProgress(it) }
+        } catch (e: Exception) {
+            // There is no editor to fix a failed import, so do not leave it in the profile list.
+            if (e !is CancellationException) runCatching { delete(uuid) }
+            throw e
+        }
 
         val imported = queryByUUID(uuid)
             ?: throw IllegalStateException("profile $uuid missing after commit")

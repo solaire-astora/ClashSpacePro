@@ -32,7 +32,11 @@ dependencies {
     implementation(libs.androidx.core)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.quickie.bundled)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    // Bundled model: works without Google Play services.
+    implementation(libs.mlkit.barcode)
 
     implementation(platform(libs.spatial.bom))
     implementation(libs.spatial.core)
