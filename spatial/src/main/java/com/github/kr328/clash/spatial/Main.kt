@@ -8,6 +8,7 @@ import com.github.kr328.clash.spatial.settings.SETTINGS_ID
 import com.github.kr328.clash.spatial.settings.SettingsWindow
 import com.github.kr328.clash.spatial.toggle.TOGGLE_CARD_ID
 import com.github.kr328.clash.spatial.toggle.ToggleCard
+import com.github.kr328.clash.spatial.toggle.ToggleCardActivity
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.foundation.dsl.DefaultWindowContainer
 import com.pico.spatial.ui.foundation.dsl.Placement
@@ -28,7 +29,7 @@ fun mainApp(scope: SpatialAppScope) =
         // 360x200 dp is just above the 320x180 dp minimum window size in the PICO design guide.
         // A new card goes right of the main window, 56 dp away (the design guide's default
         // gap); without an anchor PICO OS put it about there anyway. A card that exists keeps
-        // the place the user moved it to.
+        // the place the user moved it to. Its own activity keeps it out of the Dock's list.
         WindowContainer(
             TOGGLE_CARD_ID,
             defaultSize = WindowContainerSize(width = 360.dp, height = 200.dp),
@@ -38,6 +39,7 @@ fun mainApp(scope: SpatialAppScope) =
                     ?.let { Placement.right(it) }
                     ?: Placement.none()
             },
+            targetActivity = ToggleCardActivity::class.java,
         ) {
             PicoTheme {
                 ToggleCard(startHidden = bundle?.getBoolean(EXTRA_START_HIDDEN) == true)

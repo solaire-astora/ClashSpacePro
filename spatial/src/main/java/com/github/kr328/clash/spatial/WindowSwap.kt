@@ -45,9 +45,15 @@ import java.lang.ref.WeakReference
  * turns a task moved to the back into a hidden container, and starting the task's activity
  * again shows it.
  *
- * The Dock lists the app as running while any of its containers exists, hidden ones too, and
- * tapping the icon shows the hidden one. So when the user closes the visible window and the
- * VPN is not running, the hidden one is closed as well and the app leaves the Dock.
+ * The Dock lists the app's containers, hidden ones too, and tapping the icon shows a hidden
+ * one. The card runs in its own activity (ToggleCardActivity) whose manifest entry carries
+ * PICO system UI's excludeRunning meta-data, so the Dock lists only the main window: one
+ * entry, not two. That changes only the Dock: the system still counts the card when the
+ * close button asks to force-stop the app's last container.
+ *
+ * When the user closes the visible window and the VPN is not running, the hidden one is
+ * closed as well: a hidden main window would keep the app in the Dock with nothing on
+ * screen, and a hidden card would keep the process alive for nothing.
  */
 
 /** Id of the default container; must match pico.spatial.windowcontainer.id in the manifest. */

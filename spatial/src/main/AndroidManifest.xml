@@ -70,6 +70,21 @@
                 android:value="1" />
         </activity>
 
+        <!--
+            The toggle card's own container activity (PICO Spatial SDK: custom container
+            activities; no launchMode). PICO system UI leaves windows of an activity with
+            excludeRunning out of the Dock's list, so the Dock shows one entry for the app
+            instead of the main window and the card. Same configChanges as the SDK's stub.
+        -->
+        <activity
+            android:name=".spatial.toggle.ToggleCardActivity"
+            android:configChanges="screenLayout|screenSize|smallestScreenSize|orientation|keyboard|keyboardHidden"
+            android:exported="false">
+            <meta-data
+                android:name="com.picoxr.systemui.excludeRunning"
+                android:value="true" />
+        </activity>
+
         <!-- QR scanner: a plain activity, shown in the window container of the activity that starts it. -->
         <activity
             android:name=".spatial.scan.QrScannerActivity"

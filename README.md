@@ -25,6 +25,9 @@ Source: <https://github.com/solaire-astora/ClashSpacePro>
   window hides the card whenever it comes up (launcher icon, VPN notification, expand).
   When the VPN starts, the card opens right of the main window. See
   [closing windows](#closing-windows-stops-the-vpn) for why the hidden one stays open.
+  The Dock lists only the main window: the card runs in its own activity
+  (`ToggleCardActivity`) marked with PICO system UI's `com.picoxr.systemui.excludeRunning`
+  meta-data.
   Design: `docs/design/compact-main-window.md`.
 - **Subscription link**: "链接导入" in the profile list header opens a sheet: paste (the
   "粘贴" button reads a link copied elsewhere, such as in the browser) or type an http(s)
@@ -84,9 +87,12 @@ notification brings the main window back. If the card was closed, it is reopened
 next time the main window shows. Closing a window while it is the only one still stops
 everything (for example before the VPN was ever started).
 
-The Dock lists the app as running while any of its windows exists, hidden ones included,
-and tapping its icon shows the hidden window. So while the VPN is off, closing the visible
-window also closes the hidden one, and the app leaves the Dock.
+The Dock lists only the main window (the card is left out, see Features), hidden or not,
+and tapping the app's icon shows a hidden main window. If the main window was closed while
+the VPN runs, the app no longer shows as running in the Dock although the VPN and the
+hidden card are still there: open it from its icon, or stop the VPN with the "停止" button
+of its notification. While the VPN is off, closing the visible window also closes the
+hidden one.
 
 ### Notifications
 
@@ -209,6 +215,13 @@ Verified on a Swan (PICO OS 6.3.0, Android 16):
   from the VPN's uid ranges (`dumpsys connectivity`).
 - A disabled Spatial UI `Switch` drops its track colour, so on and off look the same; the
   settings window dims locked controls and blocks their input instead.
+- The Dock (`com.picoxr.systemui`, read from PICO OS 6.3.0): its icon menu is fixed (Quit,
+  which closes all the app's containers and force-stops it, and Keep in / Remove from Dock).
+  It leaves out a container whose task was started with `FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS`
+  or whose activity has the meta-data `com.picoxr.systemui.excludeRunning` = true. Apps
+  cannot add shortcuts: system UI reads only pinned shortcuts, and its pin confirmation
+  refuses every package but `tech.sanway.store`. Notification action buttons are shown in
+  the notification center and work.
 
 
 ## Testing on a device
