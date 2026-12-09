@@ -98,12 +98,20 @@ internal fun AboutSection(modifier: Modifier) {
                 }
             }
 
-            // GPL-3.0 "appropriate legal notices": no warranty, the license and where to read
-            // it, and where the complete source is.
+            // GPL-3.0 "appropriate legal notices": copyright, no warranty, the license and
+            // where to read it, and where the complete source is.
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionLabel(stringResource(R.string.about_license_title))
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.about_copyright),
+                            style = PicoTheme.typography.bodyMedium,
+                            color = Tones.Primary,
+                        )
                         Text(
                             text = stringResource(R.string.about_license),
                             style = PicoTheme.typography.bodyMediumMultiline,

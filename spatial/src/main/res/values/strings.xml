@@ -145,6 +145,7 @@
     <string name="file_import_no_picker">No file picker is available on this device</string>
     <string name="file_import_empty">The file is empty</string>
     <string name="file_import_too_large">The file is too large for a profile (over 16 MB)</string>
+    <string name="about_copyright" translatable="false">Copyright © 2026 solaire-astora</string>
     <string name="about_tagline">A mihomo (Clash Meta) client for PICO OS</string>
     <string name="about_source">Source code</string>
     <string name="about_source_url" translatable="false">https://github.com/solaire-astora/ClashSpacePro</string>

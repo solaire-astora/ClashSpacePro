@@ -265,6 +265,9 @@ With adb root on a Swan:
 
 ## License
 
+Copyright © 2026 solaire-astora. The code taken from ClashMetaForAndroid and mihomo stays
+under its authors' copyright (credited on the About page and in `NOTICE`).
+
 GPL-3.0, inherited from ClashMetaForAndroid: see `LICENSE` and `NOTICE`. Keep both, and
 publish the source of any build you distribute. The source of this app is published at
 <https://github.com/solaire-astora/ClashSpacePro>; the app's About page (设置 → 关于) shows
