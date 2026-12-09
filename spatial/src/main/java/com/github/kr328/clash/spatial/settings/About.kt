@@ -1,5 +1,8 @@
 package com.github.kr328.clash.spatial.settings
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,15 +37,18 @@ import com.github.kr328.clash.spatial.ui.GroupRow
 import com.github.kr328.clash.spatial.ui.RowGroup
 import com.github.kr328.clash.spatial.ui.SectionLabel
 import com.github.kr328.clash.spatial.ui.Tones
+import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.ScrollIndicator
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.icons.PicoIcons
+import com.pico.spatial.ui.design.icons.outlined.Link
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private val APP_ICON_SIZE = 72.dp
 
-/** App and core versions, license and credits. There is no public source repository to link yet. */
+/** App and core versions, license notices with links to the source and license, and credits. */
 @Composable
 internal fun AboutSection(modifier: Modifier) {
     val context = LocalContext.current
@@ -92,6 +98,8 @@ internal fun AboutSection(modifier: Modifier) {
                 }
             }
 
+            // GPL-3.0 "appropriate legal notices": no warranty, the license and where to read
+            // it, and where the complete source is.
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionLabel(stringResource(R.string.about_license_title))
@@ -100,6 +108,14 @@ internal fun AboutSection(modifier: Modifier) {
                             text = stringResource(R.string.about_license),
                             style = PicoTheme.typography.bodyMediumMultiline,
                             color = Tones.Secondary,
+                        )
+                    }
+                    RowGroup {
+                        LinkRow(stringResource(R.string.about_source), stringResource(R.string.about_source_url))
+                        LinkRow(
+                            title = stringResource(R.string.about_license_name),
+                            url = stringResource(R.string.about_license_url),
+                            summary = stringResource(R.string.about_license_view),
                         )
                     }
                 }
@@ -125,7 +141,7 @@ internal fun AboutSection(modifier: Modifier) {
     }
 }
 
-/** Launcher icon, short name and full name. */
+/** Launcher icon, name and what the app is. */
 @Composable
 private fun AppHeader(icon: ImageBitmap) {
     Row(
@@ -142,13 +158,41 @@ private fun AppHeader(icon: ImageBitmap) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = stringResource(R.string.application_name),
+                text = stringResource(R.string.about_tagline),
                 style = PicoTheme.typography.bodyMedium,
                 color = Tones.Secondary,
                 maxLines = 1,
             )
         }
     }
+}
+
+/** A row that opens [url] in the browser; shows the URL itself unless given a [summary]. */
+@Composable
+private fun LinkRow(title: String, url: String, summary: String = url) {
+    val context = LocalContext.current
+    GroupRow(
+        title = title,
+        summary = summary,
+        summaryMaxLines = 1,
+        onClick = {
+            try {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            } catch (e: ActivityNotFoundException) {
+                Log.w("Open $url: $e")
+            }
+        },
+        trailing = {
+            Icon(
+                imageVector = PicoIcons.Outlined.Link,
+                contentDescription = null,
+                tint = Tones.Secondary,
+                modifier = Modifier.size(22.dp),
+            )
+        },
+    )
 }
 
 /** A row with a label on the left and its value on the right. */

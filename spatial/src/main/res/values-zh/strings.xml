@@ -113,7 +113,7 @@
     <string name="about_reading">读取中…</string>
     <string name="about_unavailable">无法读取</string>
     <string name="about_license_title">许可证</string>
-    <string name="about_license">本应用以 GNU 通用公共许可证第 3 版（GPL-3.0）发布。它把 ClashMetaForAndroid 2.11.37 移植到 PICO OS，内核为 mihomo，两者均为 GPL-3.0。</string>
+    <string name="about_license">ClashSpacePro 是自由软件，你可以按 GNU 通用公共许可证第 3 版（GPL-3.0）再分发和修改它。本软件不提供任何担保。它把 ClashMetaForAndroid 2.11.37 移植到 PICO OS，内核为 mihomo，两者均为 GPL-3.0。完整源代码发布在下方链接。</string>
     <string name="about_credits">致谢</string>
     <string name="credit_cmfa">ClashMetaForAndroid</string>
     <string name="credit_cmfa_summary">MetaCubeX，源自 Kr328 的 Clash for Android · GPL-3.0 · VPN 服务、配置管理和内核桥接</string>
@@ -138,4 +138,8 @@
     <string name="file_import_no_picker">设备上没有可用的文件选择器</string>
     <string name="file_import_empty">文件是空的</string>
     <string name="file_import_too_large">文件太大（超过 16 MB），不像是配置文件</string>
+    <string name="about_tagline">PICO OS 上的 mihomo（Clash Meta）客户端</string>
+    <string name="about_source">源代码</string>
+    <string name="about_license_name">GNU 通用公共许可证第 3 版</string>
+    <string name="about_license_view">查看许可证全文</string>
 </resources>

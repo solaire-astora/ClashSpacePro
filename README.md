@@ -5,6 +5,8 @@ A spatial app for PICO OS 6 (PICO Space Pro, code name Swan) that runs the Clash
 service and shared modules come from ClashMetaForAndroid 2.11.37 (commit 6e635124,
 GPL-3.0). This repository starts its own history and has no git link to that project.
 
+Source: <https://github.com/solaire-astora/ClashSpacePro>
+
 ## Features
 
 - **Main window**: a navigation column on the left, as in the other windows: a status card
@@ -264,4 +266,6 @@ With adb root on a Swan:
 ## License
 
 GPL-3.0, inherited from ClashMetaForAndroid: see `LICENSE` and `NOTICE`. Keep both, and
-publish the source of any build you distribute.
+publish the source of any build you distribute. The source of this app is published at
+<https://github.com/solaire-astora/ClashSpacePro>; the app's About page (设置 → 关于) shows
+the no-warranty notice and links to the source and to `LICENSE` there.
