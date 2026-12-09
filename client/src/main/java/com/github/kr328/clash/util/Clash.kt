@@ -8,7 +8,7 @@ import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.common.util.intent
 import com.github.kr328.clash.service.ClashService
 import com.github.kr328.clash.service.TunService
-import com.github.kr328.clash.service.util.sendBroadcastSelf
+import com.github.kr328.clash.remote.StatusClient
 import com.github.kr328.clash.store.ClientStore
 
 /**
@@ -31,6 +31,17 @@ fun Context.startClashService(): Intent? {
     return null
 }
 
+/**
+ * Asks the running Clash service to stop.
+ *
+ * Swan port: upstream sends a broadcast, but PICO OS 6.3 can hold broadcasts to the
+ * `:background` process indefinitely (INFINITE_DEFER), so the switch did nothing, and a held
+ * stop could still land after a later start. A service command is delivered at once. Nothing
+ * is sent when no service runs, since the command would create one.
+ */
 fun Context.stopClashService() {
-    sendBroadcastSelf(Intent(Intents.ACTION_CLASH_REQUEST_STOP))
+    if (StatusClient(this).currentProfile() == null) return
+
+    val service = if (ClientStore(this).enableVpn) TunService::class else ClashService::class
+    startService(service.intent.setAction(Intents.ACTION_CLASH_REQUEST_STOP))
 }

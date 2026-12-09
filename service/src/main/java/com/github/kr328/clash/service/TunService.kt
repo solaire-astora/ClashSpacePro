@@ -8,11 +8,13 @@ import android.net.VpnService
 import android.os.Build
 import com.github.kr328.clash.common.compat.pendingIntentFlags
 import com.github.kr328.clash.common.constants.Components
+import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.service.clash.clashRuntime
 import com.github.kr328.clash.service.clash.module.*
 import com.github.kr328.clash.service.model.AccessControlMode
 import com.github.kr328.clash.service.store.ServiceStore
+import com.github.kr328.clash.service.util.LocalBroadcasts
 import com.github.kr328.clash.service.util.cancelAndJoinBlocking
 import com.github.kr328.clash.service.util.parseCIDR
 import com.github.kr328.clash.service.util.sendClashStarted
@@ -95,6 +97,12 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Swan port: stop requests arrive as a service command (see stopClashService).
+        if (intent?.action == Intents.ACTION_CLASH_REQUEST_STOP) {
+            LocalBroadcasts.dispatch(Intent(Intents.ACTION_CLASH_REQUEST_STOP))
+            return START_NOT_STICKY
+        }
+
         sendClashStarted()
 
         return super.onStartCommand(intent, flags, startId)

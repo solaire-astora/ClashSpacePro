@@ -7,6 +7,9 @@ import com.github.kr328.clash.common.constants.Permissions
 import java.util.*
 
 fun Context.sendBroadcastSelf(intent: Intent) {
+    // Same-process receivers first, without the system (see LocalBroadcasts).
+    LocalBroadcasts.dispatch(intent)
+
     sendBroadcast(
         intent.setPackage(this.packageName),
         Permissions.RECEIVE_SELF_BROADCASTS

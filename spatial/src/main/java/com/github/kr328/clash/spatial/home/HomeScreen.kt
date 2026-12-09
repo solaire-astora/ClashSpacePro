@@ -32,6 +32,7 @@ import com.github.kr328.clash.spatial.profileText
 import com.github.kr328.clash.spatial.scan.ScanQrCode
 import com.github.kr328.clash.spatial.scan.ScanResult
 import com.github.kr328.clash.spatial.profiles.ProfileList
+import com.github.kr328.clash.spatial.proxies.PROXIES_ID
 import com.github.kr328.clash.spatial.profiles.rememberProfileList
 import com.github.kr328.clash.spatial.qrCodeRequest
 import com.github.kr328.clash.spatial.rememberClashControl
@@ -148,7 +149,11 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                     Text(text = stringResource(R.string.scan_qr_import))
                 }
 
-                // With a tag the card is reused: opening it again brings the existing card to the front.
+                Button(onClick = { context.openWindowContainer(PROXIES_ID, PROXIES_ID) }) {
+                    Text(text = stringResource(R.string.open_proxies))
+                }
+
+                // With a tag the window is reused: opening it again brings the existing one to the front.
                 Button(onClick = { context.openWindowContainer(TOGGLE_CARD_ID, TOGGLE_CARD_ID) }) {
                     Text(text = stringResource(R.string.open_toggle_card))
                 }

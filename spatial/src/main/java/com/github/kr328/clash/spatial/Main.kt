@@ -2,6 +2,8 @@ package com.github.kr328.clash.spatial
 
 import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.spatial.home.HomeScreen
+import com.github.kr328.clash.spatial.proxies.PROXIES_ID
+import com.github.kr328.clash.spatial.proxies.ProxyGroupsWindow
 import com.github.kr328.clash.spatial.toggle.TOGGLE_CARD_ID
 import com.github.kr328.clash.spatial.toggle.ToggleCard
 import com.pico.spatial.ui.design.PicoTheme
@@ -28,6 +30,16 @@ fun mainApp(scope: SpatialAppScope) =
         ) {
             PicoTheme {
                 ToggleCard()
+            }
+        }
+
+        // Group list plus a grid of about three proxy columns.
+        WindowContainer(
+            PROXIES_ID,
+            defaultSize = WindowContainerSize(width = 1200.dp, height = 720.dp),
+        ) {
+            PicoTheme {
+                ProxyGroupsWindow()
             }
         }
     }

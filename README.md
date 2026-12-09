@@ -30,7 +30,13 @@ GPL-3.0). This repository starts its own history and has no git link to that pro
   adb shell am start -a io.github.solaire_astora.clashspacepro.alpha.action.TOGGLE_CLASH
   ```
 
-Not yet available: proxy groups, settings, editing a profile's name, URL or update interval.
+- **Proxy groups** ("代理组" in the main window, its own window): mode switch (rule /
+  global / direct, for this session as in the phone app), the groups with their current
+  proxy, and the selected group's proxies with latency. Tap a proxy to switch a manual
+  (Selector) group; the choice is saved per profile. "测速" tests the group's latency.
+  Needs the proxy running.
+
+Not yet available: settings, editing a profile's name, URL or update interval.
 
 ## Using it on PICO OS
 
@@ -57,7 +63,13 @@ is denied. Import and start/stop results are also shown in the windows themselve
 
 Keep changes to `core`, `service` and `common` small and listed here: fixes from
 ClashMetaForAndroid are brought over by hand (diff against its release that matches the
-version above). The mihomo core is a git submodule (MetaCubeX/mihomo, branch Alpha); update
+version above). Changes so far, all for PICO OS holding broadcasts (see Device notes):
+
+- `service/.../util/LocalBroadcasts.kt` (new), `util/Broadcast.kt`, `clash/module/Module.kt`:
+  the app's own broadcasts reach receivers in the sending process directly; the system copy
+  is skipped there.
+- `TunService.kt`, `ClashService.kt`: `onStartCommand` handles `ACTION_CLASH_REQUEST_STOP`,
+  which `stopClashService()` (in `client`) now sends as a service command. The mihomo core is a git submodule (MetaCubeX/mihomo, branch Alpha); update
 it with `git -C core/src/foss/golang/clash fetch` and check out the wanted commit.
 
 ## Build
@@ -100,11 +112,14 @@ Verified on a Swan (PICO OS 6.3.0, Android 16):
   the window is unfocused.
 - **Closing the last window force-stops the package** (`forceStopPackage`), killing both
   processes. Minimizing, or closing the main window while the toggle card is open, does not.
-- **Broadcasts can be held indefinitely**: the UI process, while in the foreground, was
-  "not runnable because INFINITE_DEFER" in `dumpsys activity broadcasts` (other apps too),
-  so no CLASH_STARTED/STOPPED reached it. The UI polls the status provider
-  (`RunningProbe` in `ClashControl.kt`); broadcasts are only a faster path. Worth reporting
-  to the PICO OS team.
+- **Broadcasts can be held indefinitely**: both our processes, the UI one and the
+  `:background` one with the foreground service, were seen "not runnable because
+  INFINITE_DEFER" in `dumpsys activity broadcasts` (reason `mBroadcastConsumerDeferApply`;
+  other apps too), for minutes. So no CLASH_STARTED/STOPPED reached the UI; the service's
+  own profile-changed / override-changed signals stayed queued (a mode change did nothing);
+  the UI's stop request never arrived. Hence: the UI polls the status provider
+  (`RunningProbe` in `ClashControl.kt`), the service signals itself in-process
+  (`LocalBroadcasts`), and stop is a service command. Worth reporting to the PICO OS team.
 - A plain Activity gets a system default window container, and `SpatialLaunchActivity`
   crashes if started inside it, so start it with `FLAG_ACTIVITY_NEW_TASK` from an activity
   with an empty `taskAffinity`.
@@ -117,9 +132,9 @@ Verified on a Swan (PICO OS 6.3.0, Android 16):
   16:9 gives 1920x1080 (used), 1.5x the pixels per degree of the 1280x720 the quickie
   library analysed. ML Kit keeps up at ~30 frames/s.
 
-- Profile switching while running works through the `ACTION_PROFILE_CHANGED` broadcast inside
-  the `:background` process (delivered at once, unlike broadcasts to the UI process).
-  Updating a subscription does not use the phone app's alarm → `ProfileWorker` path; the
+- Profile switching while running reloads the core through `ACTION_PROFILE_CHANGED`, now
+  delivered in-process (an earlier test passed only because the broadcast happened not to
+  be held). Updating a subscription does not use the phone app's alarm → `ProfileWorker` path; the
   window calls `patch` + `commit` directly so the result and errors show up in it.
 
 Still to verify: boot auto-start.
@@ -135,7 +150,8 @@ With adb root on a Swan:
 - **Screenshot**: `am startservice -p com.picoxr.systemui -a systemui.intent.action.SCREEN_CAPTURE
   --ei type 0 --es from adb` saves the user's view to `/sdcard/DCIM/Screenshots/`. It is ignored
   while the display is asleep, and windows outside the field of view are not in it.
-- **Tapping**: `input tap x y` reaches app windows in their own pixel coordinates. Each window
+- **Tapping**: `input tap x y` reaches app windows in their own pixel coordinates, except in
+  the display's top-left 236×208 px, which a systemui window takes. Each window
   container is an Android window at the display origin (the main window is 1920×1280 for
   960×640 dp); dialogs are separate windows, centred in it. Read the frames with
   `dumpsys window windows`.

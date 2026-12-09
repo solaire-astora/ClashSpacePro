@@ -54,4 +54,24 @@
     <string name="profile_importing_progress">Importing %1$s: %2$s</string>
     <string name="profile_updating_progress">Updating %1$s: %2$s</string>
     <string name="qr_scan_hint">Keep the QR code in the centre and hold still. Pinch with one hand and drag up to zoom in (up to 5×), down to zoom out.</string>
+    <string name="open_proxies">Proxy groups</string>
+    <string name="proxies_title">Proxy groups</string>
+    <string name="proxies_not_running">Start the proxy to see and switch proxy groups.</string>
+    <string name="proxies_direct_mode">Direct mode: every connection goes direct, so there are no proxy groups.</string>
+    <string name="proxies_empty">This profile has no proxy groups.</string>
+    <string name="mode_rule">Rule</string>
+    <string name="mode_global">Global</string>
+    <string name="mode_direct">Direct</string>
+    <string name="proxy_group_selector">Manual</string>
+    <string name="proxy_group_url_test">Fastest</string>
+    <string name="proxy_group_fallback">Fallback</string>
+    <string name="proxy_group_load_balance">Load balance</string>
+    <string name="proxy_group_relay">Relay</string>
+    <string name="proxy_group_current">%1$s · using %2$s</string>
+    <string name="proxy_group_automatic">This group picks its proxy automatically and cannot be switched by hand.</string>
+    <string name="proxy_test_latency">Test latency</string>
+    <string name="proxy_delay_ms">%d ms</string>
+    <string name="proxy_delay_timeout">timeout</string>
+    <string name="proxy_select_failed">Cannot switch to %s</string>
+    <string name="proxy_test_failed">Latency test failed: %s</string>
 </resources>
