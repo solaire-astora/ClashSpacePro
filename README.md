@@ -21,9 +21,10 @@ Source: <https://github.com/solaire-astora/ClashSpacePro>
 - **Toggle card**: the collapsed form of the main window, standing in for the
   quick-settings tile that PICO OS does not offer: name, state, switch, traffic and profile,
   360×200 dp. "收起为小卡片" in the main window shows the card and hides the main window;
-  the card's expand button does the reverse. Only one of the two shows at a time: the main
-  window hides the card whenever it comes up (launcher icon, VPN notification, expand).
-  When the VPN starts, the card opens right of the main window. See
+  the card's expand button does the reverse. Only one of the two shows at a time: each hides
+  the other when it comes up (the main window: launcher icon, VPN notification, expand; the
+  card: collapse). When the VPN starts, the card is created hidden, right of the main
+  window, and is hidden before its first frame. See
   [closing windows](#closing-windows-stops-the-vpn) for why the hidden one stays open.
   The Dock lists only the main window: the card runs in its own activity
   (`ToggleCardActivity`) marked with PICO system UI's `com.picoxr.systemui.excludeRunning`
@@ -252,6 +253,9 @@ With adb root on a Swan:
   intent, yet the tap landed in the proxy groups window (and switched its mode). Close the
   other windows first (see Window buttons below), or dump right before tapping.
   `uiautomator dump` lists the focused window's Compose nodes with their bounds.
+- **Closing a hidden window without its container id**: `dumpsys activity activities` shows
+  its task and root task; when the root task holds only that task, `am stack remove
+  <rootTaskId>` closes it (used to close a hidden toggle card after a test).
 - **Window buttons**: the system close and minimize buttons are not Android windows. Their
   effect can be replayed as root: `service call spatial_container 1 i32 <id> i32 1` closes
   container `<id>` like the close button (with `killProcessIfLast`), `service call

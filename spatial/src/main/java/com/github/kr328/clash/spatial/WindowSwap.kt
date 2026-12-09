@@ -33,7 +33,8 @@ import java.lang.ref.WeakReference
 
 /*
  * The main window collapses into the toggle card and the card expands back into the main
- * window (docs/design/compact-main-window.md, option C-2).
+ * window (docs/design/compact-main-window.md, option C-2). Only one of the two is shown at
+ * a time: each hides the other when it comes up.
  *
  * PICO OS force-stops the package, VPN included, when the close button closes the app's last
  * container, but a hidden (background) container still counts. So instead of resizing one
@@ -186,23 +187,14 @@ fun rememberMainWindowSwap(running: Boolean): () -> Unit {
     }
 
     // While the VPN runs, the card must exist, so that closing this window never closes the
-    // app's last container. When the VPN starts, the card opens next to this window, where
-    // the user sees it appear. If the user closes it later, it comes back hidden the next
-    // time this window shows.
+    // app's last container. It is created hidden (only one of the two windows shows at a
+    // time; the card comes up when the user collapses this window), also when the user
+    // closed it and this window shows again.
     val cardOpen by WindowStates.cardOpen.collectAsState()
     val mainShown by WindowStates.mainStarted.collectAsState()
-    var cardOpenedForThisRun by remember { mutableStateOf(false) }
-    LaunchedEffect(running, cardOpen) {
-        if (!running) cardOpenedForThisRun = false
-        if (cardOpen) cardOpenedForThisRun = true
-    }
     LaunchedEffect(running, cardOpen, mainShown) {
         if (running && mainShown && !cardOpen && !WindowStates.cardExists) {
-            if (cardOpenedForThisRun) {
-                context.openHiddenToggleCard()
-            } else {
-                context.showToggleCard()
-            }
+            context.openHiddenToggleCard()
         }
     }
 
@@ -257,8 +249,14 @@ fun rememberToggleCardSwap(startHidden: Boolean): () -> Unit {
         }
     }
 
+    // One window at a time, as on the main window's side: whenever the card shows, the main
+    // window is hidden. Not while a card created hidden is still being hidden: its first start
+    // is not a show.
     LifecycleStartEffect(Unit) {
         WindowStates.cardStarted.value = true
+        if (!hidePending && WindowStates.mainStarted.value) {
+            WindowStates.main?.get()?.hideWindow()
+        }
         onStopOrDispose { WindowStates.cardStarted.value = false }
     }
 
