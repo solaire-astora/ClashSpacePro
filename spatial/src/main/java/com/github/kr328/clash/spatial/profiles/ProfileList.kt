@@ -1,10 +1,13 @@
 package com.github.kr328.clash.spatial.profiles
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.net.Uri
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import android.text.format.Formatter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +46,7 @@ import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.spatial.ImportState
 import com.github.kr328.clash.spatial.ProfileImports
 import com.github.kr328.clash.spatial.describe
+import com.github.kr328.clash.spatial.fileRequest
 import com.github.kr328.clash.spatial.ui.Card
 import com.github.kr328.clash.spatial.ui.Dimens
 import com.github.kr328.clash.spatial.ui.EmptyState
@@ -70,6 +74,7 @@ import com.pico.spatial.ui.design.icons.outlined.CheckCircle
 import com.pico.spatial.ui.design.icons.outlined.DashedCircle
 import com.pico.spatial.ui.design.icons.outlined.Delete
 import com.pico.spatial.ui.design.icons.outlined.Download
+import com.pico.spatial.ui.design.icons.outlined.Folder
 import com.pico.spatial.ui.design.icons.outlined.Link
 import com.pico.spatial.ui.design.icons.outlined.ScanCode
 import com.pico.spatial.ui.design.windows.AlertDialog
@@ -231,8 +236,8 @@ fun rememberProfileList(onActiveChanged: () -> Unit): ProfileListState {
 }
 
 /**
- * The profile pane of the main window: header with link and QR import, feedback, then one
- * card per profile. Tap a card to select the profile; update and delete are on the card.
+ * The profile pane of the main window: header with link, file and QR import, feedback, then
+ * one card per profile. Tap a card to select the profile; update and delete are on the card.
  */
 @Composable
 fun ProfileList(
@@ -245,7 +250,15 @@ fun ProfileList(
 ) {
     var deleting by remember { mutableStateOf<Profile?>(null) }
     var importingLink by rememberSaveable { mutableStateOf(false) }
+    var pickerError by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+
+    // DocumentsUI's picker. The import copies the file right away, while this activity
+    // still holds the read grant that came with the result.
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        ProfileImports.start(fileRequest(context, uri, context.getString(R.string.new_profile)))
+    }
     val importState by ProfileImports.state.collectAsState()
     val importing = importState as? ImportState.Running
 
@@ -261,6 +274,21 @@ fun ProfileList(
                     Text(text = stringResource(R.string.link_import))
                 }
                 Button(
+                    onClick = {
+                        pickerError = null
+                        try {
+                            // Profiles are YAML, which providers label inconsistently.
+                            filePicker.launch(arrayOf("*/*"))
+                        } catch (e: ActivityNotFoundException) {
+                            pickerError = context.getString(R.string.file_import_no_picker)
+                        }
+                    },
+                    colors = neutralButtonColors(),
+                    leadingIcon = { Icon(imageVector = PicoIcons.Outlined.Folder, contentDescription = null) },
+                ) {
+                    Text(text = stringResource(R.string.file_import))
+                }
+                Button(
                     onClick = onScan,
                     colors = neutralButtonColors(),
                     leadingIcon = { Icon(imageVector = PicoIcons.Outlined.ScanCode, contentDescription = null) },
@@ -270,7 +298,10 @@ fun ProfileList(
             },
         )
 
-        val notices = messages + listOfNotNull(state.message)
+        val notices = messages + listOfNotNull(
+            state.message,
+            pickerError?.let { Message(it, NoticeKind.Error) },
+        )
         if (notices.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 notices.forEach { Notice(text = it.text, kind = it.kind, modifier = Modifier.fillMaxWidth()) }

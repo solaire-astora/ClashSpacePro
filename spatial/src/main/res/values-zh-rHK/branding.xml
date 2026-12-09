@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Overrides the service module's upstream name, which labels its services and the
+        profile files root in the system file picker. Every locale the service translates
+        needs its own override, or that locale keeps the upstream text.
+    -->
+    <string name="clash_meta_for_android" translatable="false">@string/application_name</string>
+</resources>

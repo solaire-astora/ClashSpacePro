@@ -29,7 +29,7 @@
     <string name="qr_scan_failed">QR scan failed: %s</string>
     <string name="profiles_title">Profiles</string>
     <string name="profiles_empty_title">No profiles yet</string>
-    <string name="profiles_empty">Import a subscription from its link, or scan its QR code.</string>
+    <string name="profiles_empty">Import a profile from a subscription link, a file, or a QR code.</string>
     <string name="profile_selected">Selected</string>
     <string name="profile_pending">Import not finished</string>
     <string name="profile_type_file">Local file</string>
@@ -131,7 +131,7 @@
     <string name="value_none" translatable="false">—</string>
     <string name="profile_in_use">In use</string>
     <string name="start_proxy">Start proxy</string>
-    <string name="link_import">Import from link</string>
+    <string name="link_import">From link</string>
     <string name="link_import_title">Import a subscription</string>
     <string name="link_import_url_label">Subscription link</string>
     <string name="link_import_name_label">Name (optional)</string>
@@ -141,4 +141,8 @@
     <string name="link_import_hint">An http(s) subscription link or a clash://install-config link. The profile is downloaded and selected.</string>
     <string name="link_import_invalid">Enter a link that starts with http://, https:// or clash://install-config</string>
     <string name="link_import_clipboard_empty">The clipboard has no text</string>
+    <string name="file_import">From file</string>
+    <string name="file_import_no_picker">No file picker is available on this device</string>
+    <string name="file_import_empty">The file is empty</string>
+    <string name="file_import_too_large">The file is too large for a profile (over 16 MB)</string>
 </resources>

@@ -30,6 +30,10 @@ GPL-3.0). This repository starts its own history and has no git link to that pro
   the link's host, or its `name` parameter), and import. The profile is downloaded,
   validated and selected; progress and errors show above the list, and a failed import
   leaves no profile behind.
+- **Local file**: "文件导入" opens the system file picker (DocumentsUI); the picked file is
+  copied into a new local-file profile named after it, validated and selected. A local
+  profile keeps its own copy: it has no update button, and later edits to the file do not
+  reach it. Files over 16 MB are refused.
 - **QR import**: "扫码导入" in the main window scans a subscription URL or a
   `clash://install-config?url=...` link with the headset camera and makes it the active
   profile. The camera has no optical zoom; zooming (up to 5×) crops the centre of the
@@ -208,7 +212,12 @@ With adb root on a Swan:
   is already asleep.
 - **Screenshot**: `am startservice -p com.picoxr.systemui -a systemui.intent.action.SCREEN_CAPTURE
   --ei type 0 --es from adb` saves the user's view to `/sdcard/DCIM/Screenshots/`. It is ignored
-  while the display is asleep, and windows outside the field of view are not in it.
+  while the display is asleep, and windows outside the field of view are not in it. Delete
+  pulled copies through the media index (`content delete --uri
+  content://media/external/images/media --where "_display_name='<file>'"`): `rm` leaves
+  entries that still show, as broken thumbnails, in the gallery and in the file picker's
+  "最近". Item URIs (`.../media/<id>`) cannot be deleted as root ("UID 0 has no associated
+  package"); use the `--where` form.
 - **Tapping**: `input tap x y` reaches app windows in their own pixel coordinates, except in
   the display's top-left 236×208 px, which a systemui window takes. Each window
   container is an Android window at the display origin (the main window is 1920×1280 for
@@ -239,6 +248,13 @@ With adb root on a Swan:
 - **Sheets and dialogs**: a sheet is its own window centred on its parent (the link sheet
   was [480,211][1440,1068] in the 1920×1280 main window), and `uiautomator dump` does not
   see inside it; tap by position. Alert dialogs (delete) are visible to `uiautomator dump`.
+- **File picker**: DocumentsUI's picker is a full 1920×1280 window at the display origin, so
+  its roots menu (top left) is in the tap dead zone, and its search only covers the current
+  root. A file pushed with `adb push` appears in "最近" once indexed: `content call --uri
+  content://media --method scan_file --arg /sdcard/Download/<file>` (the
+  `MEDIA_SCANNER_SCAN_FILE` broadcast did nothing). Back did not close the picker in search
+  mode; `am force-stop com.android.documentsui` does, and the app gets a cancel. Remove the
+  test file with `content delete` on `content://media/external/file` as above.
 - **Serving a test profile**: `python3 -m http.server 18080 --bind 127.0.0.1` on the Mac and
   `adb reverse tcp:18080 tcp:18080` make `http://127.0.0.1:18080/<file>` reachable from
   the core. mihomo rejects a profile without any proxy (`profile does not contain proxies

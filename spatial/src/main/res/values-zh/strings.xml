@@ -24,7 +24,7 @@
     <string name="qr_scan_failed">扫码失败：%s</string>
     <string name="profiles_title">配置</string>
     <string name="profiles_empty_title">还没有配置</string>
-    <string name="profiles_empty">输入订阅链接或扫描它的二维码即可导入配置。</string>
+    <string name="profiles_empty">可以通过订阅链接、本地文件或二维码导入配置。</string>
     <string name="profile_selected">已选用</string>
     <string name="profile_pending">导入未完成</string>
     <string name="profile_type_file">本地文件</string>
@@ -134,4 +134,8 @@
     <string name="link_import_hint">支持 http(s) 订阅链接和 clash://install-config 链接。导入后会下载并选用这个配置。</string>
     <string name="link_import_invalid">请输入以 http://、https:// 或 clash://install-config 开头的链接</string>
     <string name="link_import_clipboard_empty">剪贴板里没有文字</string>
+    <string name="file_import">文件导入</string>
+    <string name="file_import_no_picker">设备上没有可用的文件选择器</string>
+    <string name="file_import_empty">文件是空的</string>
+    <string name="file_import_too_large">文件太大（超过 16 MB），不像是配置文件</string>
 </resources>
