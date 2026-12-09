@@ -32,6 +32,7 @@ class StaticNotificationModule(service: Service) : Module<Unit>(service) {
                 pendingIntentFlags(PendingIntent.FLAG_UPDATE_CURRENT)
             )
         )
+        .addAction(stopAction(service))
 
     override suspend fun run() {
         val loaded = receiveBroadcast(capacity = Channel.CONFLATED) {
@@ -54,6 +55,25 @@ class StaticNotificationModule(service: Service) : Module<Unit>(service) {
 
     companion object {
         const val CHANNEL_ID = "clash_status_channel"
+
+        private const val STOP_REQUEST_CODE = 1
+
+        /**
+         * "Stop" button of the running notification: the same stop command stopClashService()
+         * sends, delivered to this service. A service command, not a broadcast, because PICO
+         * OS can hold broadcasts to the app.
+         */
+        fun stopAction(service: Service): NotificationCompat.Action =
+            NotificationCompat.Action.Builder(
+                0,
+                service.getText(R.string.stop),
+                PendingIntent.getService(
+                    service,
+                    STOP_REQUEST_CODE,
+                    Intent(Intents.ACTION_CLASH_REQUEST_STOP).setClass(service, service.javaClass),
+                    pendingIntentFlags(PendingIntent.FLAG_UPDATE_CURRENT),
+                ),
+            ).build()
 
         fun createNotificationChannel(service: Service) {
             NotificationManagerCompat.from(service).createNotificationChannel(

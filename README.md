@@ -105,14 +105,21 @@ is denied. Import and start/stop results are also shown in the windows themselve
 
 Keep changes to `core`, `service` and `common` small and listed here: fixes from
 ClashMetaForAndroid are brought over by hand (diff against its release that matches the
-version above). Changes so far, all for PICO OS holding broadcasts (see Device notes):
+version above). Changes so far, the first two for PICO OS holding broadcasts (see Device
+notes):
 
 - `service/.../util/LocalBroadcasts.kt` (new), `util/Broadcast.kt`, `clash/module/Module.kt`:
   the app's own broadcasts reach receivers in the sending process directly; the system copy
   is skipped there.
 - `TunService.kt`, `ClashService.kt`: `onStartCommand` handles `ACTION_CLASH_REQUEST_STOP`,
-  which `stopClashService()` (in `client`) now sends as a service command. The mihomo core is a git submodule (MetaCubeX/mihomo, branch Alpha); update
-it with `git -C core/src/foss/golang/clash fetch` and check out the wanted commit.
+  which `stopClashService()` (in `client`) now sends as a service command.
+- `clash/module/StaticNotificationModule.kt`, `DynamicNotificationModule.kt`, string `stop`:
+  the running notification has a "停止" button that sends that same stop command to the
+  service. PICO's notification center shows it (the Dock offers no other place for a
+  switch).
+
+The mihomo core is a git submodule (MetaCubeX/mihomo, branch Alpha); update it with
+`git -C core/src/foss/golang/clash fetch` and check out the wanted commit.
 
 ## Build
 
