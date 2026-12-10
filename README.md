@@ -358,4 +358,5 @@ under its authors' copyright (credited on the About page and in `NOTICE`).
 GPL-3.0, inherited from ClashMetaForAndroid: see `LICENSE` and `NOTICE`. Keep both, and
 publish the source of any build you distribute. The source of this app is published at
 <https://github.com/solaire-astora/ClashSpacePro>; the app's About page (设置 → 关于) shows
-the no-warranty notice and links to the source and to `LICENSE` there.
+the no-warranty notice and that address as plain text: PICO store review rejects links
+that leave the app for the web.

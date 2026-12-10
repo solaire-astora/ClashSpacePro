@@ -116,7 +116,7 @@
     <string name="about_reading">Reading…</string>
     <string name="about_unavailable">Unavailable</string>
     <string name="about_license_title">License</string>
-    <string name="about_license">Junction XR is free software: you can redistribute and modify it under the GNU General Public License v3.0 (GPL-3.0). It comes with ABSOLUTELY NO WARRANTY. It ports ClashMetaForAndroid 2.11.37 to PICO OS and runs the mihomo core, both GPL-3.0. The complete source code is published at the link below.</string>
+    <string name="about_license">Junction XR is free software: you can redistribute and modify it under the GNU General Public License v3.0 (GPL-3.0). It comes with ABSOLUTELY NO WARRANTY. It ports ClashMetaForAndroid 2.11.37 to PICO OS and runs the mihomo core, both GPL-3.0. The complete source code and the full license text are published at github.com/solaire-astora/ClashSpacePro.</string>
     <string name="about_credits">Credits</string>
     <string name="credit_cmfa">ClashMetaForAndroid</string>
     <string name="credit_cmfa_summary">MetaCubeX, based on Kr328\'s Clash for Android · GPL-3.0 · VPN service, profiles and core bridge</string>
@@ -145,9 +145,4 @@
     <string name="file_import_too_large">The file is too large for a profile (over 16 MB)</string>
     <string name="about_copyright" translatable="false">Copyright © 2026 solaire-astora</string>
     <string name="about_tagline">A mihomo (Clash Meta) client for PICO OS</string>
-    <string name="about_source">Source code</string>
-    <string name="about_source_url" translatable="false">https://github.com/solaire-astora/ClashSpacePro</string>
-    <string name="about_license_name">GNU General Public License v3.0</string>
-    <string name="about_license_view">Full license text</string>
-    <string name="about_license_url" translatable="false">https://github.com/solaire-astora/ClashSpacePro/blob/main/LICENSE</string>
 </resources>
